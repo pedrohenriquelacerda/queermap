@@ -129,6 +129,7 @@ dados inválidos, `400`. O schema existente é reutilizado, sem nova migration.
 | `npm run dev`              | Servidor com recarga automática ao salvar                                |
 | `npm start`                | Servidor sem recarga (produção)                                          |
 | `npm test`                 | Roda os testes (não precisa do banco)                                    |
+| `npm run smoke`            | Smoke test no site já rodando (`-- --url=https://...` para produção)     |
 | `npm run lint`             | Verifica o código com ESLint                                             |
 | `npm run format`           | Formata o código com Prettier                                            |
 | `npm run db:up`            | Sobe o Postgres no Docker                                                |
@@ -156,7 +157,7 @@ O servidor roda em Docker no Render e o banco no Neon, ambos no plano gratuito. 
 
 - `Dockerfile`: imagem do servidor (Node 24). Ao iniciar, roda `npm run db:deploy && npm start`.
 - `render.yaml`: configuração do serviço no Render (Blueprint). Os segredos ficam só no painel do Render.
-- **[docs/DEPLOY.md](docs/DEPLOY.md)**: escolha do banco (Neon × Supabase), passo a passo da publicação, variáveis de produção, dados de demonstração, checklist de testes e limitações observadas.
+- O passo a passo da publicação, as variáveis de produção e o checklist de testes ficam num guia interno da equipe, fora do repositório.
 
 Para testar a imagem localmente: `wsl docker build -t queermap .` (ou `docker build -t queermap .` com o Docker Desktop).
 
@@ -164,10 +165,8 @@ No banco de demonstração, use `npm run db:seed:exemplos -- --sem-contas`: sem 
 
 ## Mais documentação
 
-- [docs/DEPLOY.md](docs/DEPLOY.md): publicação e variáveis de produção.
 - [docs/PRIVACIDADE.md](docs/PRIVACIDADE.md): revisão de privacidade, mapa dos dados e prazos de guarda propostos.
 - [docs/TESTE-DE-CARGA.md](docs/TESTE-DE-CARGA.md): como rodar o teste de carga e os resultados.
-- `docs/custos-mensais.xlsx`: planilha com o custo mensal de manter o site no ar.
 
 ## Estrutura
 
@@ -209,12 +208,12 @@ Para apagar tudo e recomeçar do zero: `npx prisma migrate reset` (roda o seed n
 - O `.env` nunca vai para o git. Variáveis novas devem ser adicionadas também ao `.env.example`.
 - O Prisma 7 gera o client em TypeScript (`src/generated/prisma`). O Node 24 executa esses arquivos direto, sem etapa de build.
 - O Leaflet é servido pelo próprio servidor (`/vendor/leaflet`), sem CDN, por causa da política de segurança de conteúdo (CSP).
-- O MapLibre também é servido localmente (`/vendor/maplibre`) e só é baixado quando um mapa é aberto. O estilo do mapa (`positron`, do OpenFreeMap) não tem camada de comércios, e por isso nenhum ícone comercial aparece. Sem WebGL, o mapa cai para os tiles raster do OpenStreetMap (que mostram comércios). O código fica em `src/public/js/mapa-base.js`.
+- O MapLibre também é servido localmente (`/vendor/maplibre`) e só é baixado quando um mapa é aberto. O estilo do mapa é o `liberty`, do OpenFreeMap, que é colorido. As camadas de comércios (`poi`) são escondidas quando o estilo carrega, e por isso nenhum ícone comercial aparece. Sem WebGL, o mapa cai para os tiles raster do OpenStreetMap (que mostram comércios). O código fica em `src/public/js/mapa-base.js`.
 - Cada categoria tem uma cor lisa ou uma bandeira do orgulho no pino e nos filtros, escolhida em _Tipos e características_ do painel, ao editar ou ao criar o tipo ("Cor ou bandeira no mapa": 25 cores lisas, com as 3 da ONG Somos, e 16 bandeiras). As opções ficam em `CORES`, em `src/controllers/painel/classificacaoController.js`, e cada uma precisa de uma classe `.marcador--<valor>` no topo de `src/public/css/mapa.css` (um teste confere).
 - Tela inicial: no computador, busca e filtros ficam na lateral; no celular, a busca fica sempre no topo e os filtros abrem numa folha pelo botão "Filtros", e um botão flutuante alterna entre Mapa e Lista. As características que viram atalhos (chips) em "Mais procuradas" são escolhidas em `CARACTERISTICAS_EM_DESTAQUE`, em `src/controllers/homeController.js`. Tipos sem locais aparecem desabilitados. "Perto de mim" (ou um endereço digitado) ordena a lista do mais perto ao mais longe; a posição fica só no navegador.
 - Visual: cores, espaços e fontes ficam em variáveis no topo de `src/public/css/base.css`. Em desenvolvimento, `/dev/componentes` mostra todos os componentes.
 - `GET /health` verifica se o servidor e o banco estão respondendo.
 - A página inicial já vem com a lista de locais pronta do servidor (funciona sem JavaScript); o `mapa.js` só filtra e desenha os marcadores. Os filtros ficam na URL, então dá para compartilhar um link como `/?car=oferece-prep`.
 - Cada local publicado tem sua página em `/locais/<slug>`.
-- Ao abrir, o mapa pede a localização ao navegador e centraliza na pessoa (só dentro da Grande Porto Alegre). A posição nunca sai do navegador. Sem permissão, aparece um campo de endereço que usa `GET /buscar-endereco` (Nominatim, só no RS, 20 buscas a cada 15 min por IP). O GPS só funciona em `localhost` ou HTTPS.
+- Sem a localização da pessoa, o mapa mostra todos os locais publicados. Ao abrir, ele pede a localização ao navegador e, se receber, mostra a pessoa junto com os 3 locais mais próximos, em qualquer cidade. A posição nunca sai do navegador. Sem permissão, aparece um campo de endereço que usa `POST /buscar-endereco` (Nominatim, só no RS, 20 buscas a cada 15 min por IP). O GPS só funciona em `localhost` ou HTTPS.
 - Os locais de exemplo começam com "[Exemplo]" e não podem ser inseridos com `NODE_ENV=production`.
