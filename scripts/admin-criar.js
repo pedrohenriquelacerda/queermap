@@ -1,9 +1,13 @@
-// Cria uma pessoa com acesso ao painel e mostra a senha provisória.
-// Uso: npm run admin:criar -- --nome "Fulane de Tal" --email fulane@exemplo.org [--editor]
+// Cria uma conta do painel e mostra a senha provisória (uso no README).
 
 import { parseArgs } from 'node:util';
 import { prisma } from '../src/db/prisma.js';
-import { gerarHash, gerarSenhaProvisoria } from '../src/utils/senha.js';
+import {
+  gerarHash,
+  gerarSenhaProvisoria,
+  validadeSenhaProvisoria,
+  VALIDADE_SENHA_PROVISORIA_HORAS,
+} from '../src/utils/senha.js';
 import { validar, texto, email, z } from '../src/utils/validacao.js';
 
 const { values } = parseArgs({
@@ -33,6 +37,7 @@ try {
         papel: values.editor ? 'EDITOR' : 'ADMIN',
         senhaHash: await gerarHash(senha),
         precisaTrocarSenha: true,
+        senhaProvisoriaAte: validadeSenhaProvisoria(),
       },
     });
     await prisma.logAuditoria.create({
@@ -45,7 +50,9 @@ try {
     });
     console.log(`\nPessoa criada: ${admin.nome} <${admin.email}> (${admin.papel})`);
     console.log(`Senha provisória: ${senha}`);
-    console.log('No primeiro acesso a /painel será pedida uma senha nova.\n');
+    console.log(
+      `Ela vale por ${VALIDADE_SENHA_PROVISORIA_HORAS} h; no primeiro acesso a /painel será pedida uma senha nova.\n`,
+    );
   }
 } finally {
   await prisma.$disconnect();

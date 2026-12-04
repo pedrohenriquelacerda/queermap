@@ -1,19 +1,4 @@
-// Teste de carga e de sobrecarga do Mapa SerQueer (autocannon). Não roda no `npm test`.
-//
-//   npm run teste:carga        carga realista: 20 conexões, 15 s em cada página
-//   npm run teste:sobrecarga   rampa de 10 até 400 conexões na página mais pesada e,
-//                              no fim, confere se o servidor volta ao normal
-//
-// Opções (depois de `--`): --duracao=15  --conexoes=20  --porta=3100  --p99=1000
-//                          --url=https://exemplo.org   (mede um servidor que já está no ar)
-//
-// Por padrão o script sobe o próprio servidor numa porta separada, com TESTE_DE_CARGA=true
-// (sem limite de requisições por IP e com cache de views, como em produção). O Postgres
-// precisa estar no ar (`npm run db:up`) e com os dados de exemplo para a página ter o que listar.
-// Com --url o limite por IP do servidor continua valendo e responde 429: nesse caso o
-// resultado mede o limite, não a capacidade.
-//
-// Só rotas que não chamam serviços de terceiros (nada de /enviar nem /buscar-endereco).
+// Teste de carga e de sobrecarga com autocannon; uso e opções em docs/TESTE-DE-CARGA.md.
 
 import { spawn } from 'node:child_process';
 import autocannon from 'autocannon';
@@ -38,12 +23,8 @@ const base = (argumentos.url ?? `http://localhost:${porta}`).replace(/\/$/, '');
 
 async function esperarServidor() {
   for (let i = 0; i < 60; i++) {
-    try {
-      const resposta = await fetch(`${base}/health`);
-      if (resposta.ok) return;
-    } catch {
-      // ainda subindo
-    }
+    const resposta = await fetch(`${base}/health`).catch(() => null);
+    if (resposta?.ok) return;
     await new Promise((resolver) => setTimeout(resolver, 500));
   }
   throw new Error(`O servidor não respondeu em ${base}/health`);
