@@ -77,7 +77,8 @@ function simplificarBanhados(gl) {
 }
 
 // Nome em português ou, na falta dele, o nome local, em vez do inglês ("Guaíba Lake").
-const NOME_EM_PORTUGUES = ['coalesce', ['get', 'name:pt'], ['get', 'name']];
+const NOME = ['coalesce', ['get', 'name:pt'], ['get', 'name']];
+const NOME_EM_PORTUGUES = ['match', ['to-string', NOME], 'Rio Guaíba', 'Lago Guaíba', NOME];
 
 function nomesEmPortugues(gl) {
   for (const camada of gl.getStyle().layers) {
