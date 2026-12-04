@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-// Valida o corpo do formulário. Retorna { dados } ou { erros: { campo: 'mensagem' } }.
+// Valida o formulário e retorna { dados } ou { erros: { campo: 'mensagem' } }.
 export function validar(esquema, corpo) {
   const resultado = esquema.safeParse(corpo);
   if (resultado.success) return { dados: resultado.data };
@@ -12,7 +12,6 @@ export function validar(esquema, corpo) {
   return { erros };
 }
 
-// Campos comuns, com mensagens em português.
 export const texto = (rotulo, max = 200) =>
   z
     .string({ error: `Informe ${rotulo}.` })
@@ -27,7 +26,6 @@ export const email = () =>
     .toLowerCase()
     .pipe(z.email('Informe um e-mail válido.'));
 
-// Texto opcional: vazio vira null.
 export const textoOpcional = (max) =>
   z
     .string()
@@ -36,7 +34,6 @@ export const textoOpcional = (max) =>
     .optional()
     .transform((v) => v || null);
 
-// Checkbox HTML: chega "on" quando marcado e não chega quando desmarcado.
 export const caixa = () =>
   z
     .any()

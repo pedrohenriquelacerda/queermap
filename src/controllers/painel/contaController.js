@@ -36,7 +36,11 @@ export async function trocarSenha(req, res) {
   }
 
   const senhaHash = await gerarHash(dados.nova);
-  await adminsService.atualizar(admin.id, { senhaHash, precisaTrocarSenha: false });
+  await adminsService.atualizar(admin.id, {
+    senhaHash,
+    precisaTrocarSenha: false,
+    senhaProvisoriaAte: null,
+  });
   iniciarSessaoAdmin(req, { id: admin.id, senhaHash });
   await auditoria.registrar(req, 'conta.trocar_senha', 'Admin', admin.id);
   req.flash('sucesso', 'Senha alterada.');

@@ -2,8 +2,7 @@ import { mock } from 'node:test';
 
 const originais = [];
 
-// Os métodos do Prisma vêm de um Proxy, então mock.method() não os reconhece.
-// Aqui substituímos direto e guardamos o original para restaurar depois.
+// Substitui o método direto (o mock.method() não enxerga o Proxy do Prisma) e guarda o original.
 export function mockPrisma(delegate, metodo, implementacao) {
   originais.push([delegate, metodo, delegate[metodo]]);
   const fn = mock.fn(implementacao);
