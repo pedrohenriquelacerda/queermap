@@ -1,22 +1,7 @@
-<%
-  const linksRodape = [
-    { href: '/sobre', texto: 'Sobre' },
-    { href: '/canais-de-denuncia', texto: 'Canais de denúncia' },
-    { href: '/privacidade', texto: 'Privacidade' },
-    locals.admin
-      ? { href: '/painel', texto: 'Ir ao painel' }
-      : { href: '/painel/entrar', texto: 'Acesso da equipe' },
-  ];
-%>
       <% if (!locals.painel) { %>
       <footer class="rodape">
         <div class="rodape__conteudo">
-          <p>Um projeto da ONG Somos com a UFCSPA.</p>
-          <nav aria-label="Rodapé">
-            <% for (const l of linksRodape) { %>
-            <a href="<%= l.href %>" <% if (caminho === l.href) { %>aria-current="page"<% } %>><%= l.texto %></a>
-            <% } %>
-          </nav>
+          <%- include('links-rodape') %>
         </div>
       </footer>
       <% } %>
@@ -24,6 +9,9 @@
     <% if (locals.usaMapa || locals.usaLeaflet) { %>
     <script src="/vendor/leaflet/leaflet.js" defer></script>
     <script src="/js/mapa.js" type="module"></script>
+    <% } %>
+    <% if (locals.painel) { %>
+    <script src="/js/painel-nav.js" type="module"></script>
     <% } %>
     <% for (const s of locals.scripts || []) { %>
     <script src="<%= s %>" type="module"></script>

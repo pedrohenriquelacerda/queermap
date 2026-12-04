@@ -1,8 +1,4 @@
-<%#
-  Campo de formulário acessível. Uso:
-  include('partials/campo', { nome: 'email', rotulo: 'E-mail', tipo: 'email', valor, erros,
-    ajuda: 'texto de ajuda', opcional: true, opcoes: [{ valor, texto }], attrs: { required: true } })
-%><%
+<%# Campo de formulário acessível (nome, rotulo, tipo, valor, erros, ajuda, opcional, opcoes, attrs). %><%
   const id = locals.id || `campo-${nome}`;
   const tipoCampo = locals.tipo || 'text';
   const valorCampo = locals.valor ?? '';

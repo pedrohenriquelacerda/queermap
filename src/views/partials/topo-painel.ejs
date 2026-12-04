@@ -8,14 +8,15 @@
         ...(ehAdmin
           ? [
               { href: '/painel/classificacao', texto: 'Tipos e características' },
-              { href: '/painel/canais-denuncia', texto: 'Canais de denúncia' },
+              { href: '/painel/canais-denuncia', texto: 'Páginas do site', tambem: '/painel/paginas' },
               { href: '/painel/pessoas', texto: 'Pessoas' },
               { href: '/painel/auditoria', texto: 'Histórico de ações' },
             ]
           : []),
       ]
     : [];
-  const ativo = (l) => (l.exato ? caminho === l.href : caminho.startsWith(l.href));
+  const ativo = (l) =>
+    l.exato ? caminho === l.href : [l.href, l.tambem].some((p) => p && caminho.startsWith(p));
 %>
 <header class="topo topo--painel">
   <div class="topo__conteudo">

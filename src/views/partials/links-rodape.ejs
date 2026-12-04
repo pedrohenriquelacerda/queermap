@@ -1,0 +1,23 @@
+<%# Links do rodapé, usados no rodapé das páginas e no fim da lista do mapa no celular. %>
+<%
+  const linksRodape = [
+    { href: '/sobre', texto: 'Sobre' },
+    { href: '/canais-de-denuncia', texto: 'Canais de denúncia' },
+    { href: '/privacidade', texto: 'Privacidade' },
+    locals.admin
+      ? { href: '/painel', texto: 'Ir ao painel' }
+      : { href: '/painel/entrar', texto: 'Acesso da equipe' },
+  ];
+%>
+<p class="projeto">
+  Um projeto da
+  <a class="projeto__somos" href="https://www.somos.org.br" target="_blank" rel="noopener noreferrer">
+    <img src="/img/somos.png" width="436" height="152" alt="ONG Somos: Comunicação, Saúde e Sexualidade" />
+  </a>
+  com a UFCSPA.
+</p>
+<nav aria-label="<%= locals.rotulo || 'Rodapé' %>">
+  <% for (const l of linksRodape) { %>
+  <a href="<%= l.href %>" <% if (caminho === l.href) { %>aria-current="page"<% } %>><%= l.texto %></a>
+  <% } %>
+</nav>
