@@ -1,7 +1,3 @@
-// Dados iniciais: categorias de serviço e características.
-// Idempotente e preserva customizações administrativas: só cria categorias ausentes.
-// Rode com: npm run db:seed
-
 import { prisma } from '../src/db/prisma.js';
 
 const categorias = [
@@ -18,7 +14,6 @@ const categorias = [
   { slug: 'casa-cidadania', nome: 'Casas de Cidadania', icone: 'pansexual' },
 ];
 
-// Lista provisória: a definitiva será combinada com a ONG.
 const caracteristicas = [
   { slug: 'nome-social', nome: 'Respeita o nome social' },
   { slug: 'oferece-prep', nome: 'Oferece PrEP' },

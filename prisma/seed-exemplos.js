@@ -1,7 +1,4 @@
-// Locais FICTÍCIOS só para desenvolvimento: nomes começam com "[Exemplo]".
-// Não são serviços reais. Rode depois do seed principal: npm run db:seed:exemplos
-// Para removê-los: npm run db:seed:exemplos -- --remover
-// Só os locais, sem as contas de teste (ambiente de demonstração): -- --sem-contas
+// Locais fictícios ("[Exemplo]") e contas de teste para desenvolvimento; opções: --remover e --sem-contas.
 
 import { prisma } from '../src/db/prisma.js';
 import { gerarHash } from '../src/utils/senha.js';
@@ -92,7 +89,6 @@ const exemplos = [
     horario: 'Sáb, 9h às 13h',
     caracteristicas: ['nome-social', 'testagem-ist'],
   },
-  // Estes dois NÃO devem aparecer no mapa:
   {
     nome: '[Exemplo] Local aguardando validação',
     categoria: 'ong',
