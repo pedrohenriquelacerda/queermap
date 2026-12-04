@@ -10,15 +10,14 @@ import * as pessoas from '../controllers/painel/pessoasController.js';
 import * as locais from '../controllers/painel/locaisController.js';
 import * as classificacao from '../controllers/painel/classificacaoController.js';
 import * as canaisDenuncia from '../controllers/painel/canaisDenunciaController.js';
+import * as paginas from '../controllers/painel/paginasController.js';
 import * as auditoria from '../controllers/painel/auditoriaController.js';
 import * as envios from '../controllers/painel/enviosController.js';
 
 const QUINZE_MINUTOS = 15 * 60 * 1000;
 
-// Só ids numéricos; o resto cai no 404.
 const soNumeros = (req, res, next, valor) => (/^\d+$/.test(valor) ? next() : next('router'));
 
-// IDs Prisma Int: validar antes de converter/enviar ao banco.
 const idLocal = (req, res, next, valor) => {
   const id = Number(valor);
   if (!/^[1-9]\d*$/.test(valor) || !Number.isSafeInteger(id) || id < 1 || id > 2147483647) {
@@ -55,12 +54,10 @@ const opcoesLimite = {
   legacyHeaders: false,
   handler: sessao.muitasTentativas,
 };
-// 5 erros por e-mail (vindo do mesmo IP)...
+
 const limitePorConta = rateLimit({
   ...opcoesLimite,
   limit: 5,
-  // No passo do código de 2FA o e-mail vem da sessão (não do corpo), e a chave é a mesma:
-  // erros de senha e de código somam no mesmo bloqueio.
   keyGenerator: (req) => {
     const email = req.path.startsWith('/entrar/2fa')
       ? req.session?.pendente?.email
@@ -70,13 +67,12 @@ const limitePorConta = rateLimit({
       .toLowerCase()}`;
   },
 });
-// ...e 30 por IP, para quem tenta vários e-mails.
 const limitePorIp = rateLimit({ ...opcoesLimite, limit: 30 });
 
 const router = Router();
 
 router.use((req, res, next) => {
-  res.set('Cache-Control', 'no-store'); // nada do painel fica em cache
+  res.set('Cache-Control', 'no-store');
   res.set('X-Robots-Tag', 'noindex, nofollow');
   res.locals.painel = true;
   next();
@@ -90,7 +86,6 @@ router.post('/entrar/2fa', limitePorIp, limitePorConta, doisFatores.verificar);
 router.get('/entrar/2fa/ativar', doisFatores.ativarFormulario);
 router.post('/entrar/2fa/ativar', limitePorIp, limitePorConta, doisFatores.ativar);
 
-// Daqui para baixo, só com login.
 router.use(exigirLogin);
 
 router.get('/', inicio.inicio);
@@ -108,6 +103,7 @@ rotasPessoas.get('/:id', pessoas.editar);
 rotasPessoas.post('/:id', pessoas.salvar);
 rotasPessoas.post('/:id/senha', pessoas.redefinirSenha);
 rotasPessoas.post('/:id/2fa', pessoas.redefinirDoisFatores);
+rotasPessoas.post('/:id/excluir', pessoas.excluir);
 router.use('/pessoas', rotasPessoas);
 
 router.get('/auditoria', exigirPapelAdmin, auditoria.listar);
@@ -117,6 +113,7 @@ rotasLocais.param('id', idLocal);
 rotasLocais.get('/', locais.listar);
 rotasLocais.get('/novo', locais.novo);
 rotasLocais.get('/geocodificar', locais.geocodificar);
+rotasLocais.get('/endereco', locais.enderecoDaPosicao);
 rotasLocais.post('/', corpoLocal, locais.criar);
 rotasLocais.get('/:id', locais.editar);
 rotasLocais.post('/:id', corpoLocal, locais.salvar);
@@ -136,6 +133,7 @@ rotasEnvios.get('/:id', envios.mostrar);
 rotasEnvios.post('/:id/ler', envios.ler);
 rotasEnvios.post('/:id/situacao', envios.mudarSituacao);
 rotasEnvios.post('/:id/notas', envios.anotar);
+rotasEnvios.post('/:id/sinalizar', envios.sinalizar);
 router.use('/envios', rotasEnvios);
 
 const rotasClassificacao = Router();
@@ -147,6 +145,8 @@ rotasClassificacao.param('tipo', (req, res, next, tipo) =>
 rotasClassificacao.get('/', classificacao.listar);
 rotasClassificacao.post('/categoria/reordenar', classificacao.reordenar);
 rotasClassificacao.post('/categoria/:id/mover', classificacao.mover);
+rotasClassificacao.post('/cores', classificacao.salvarCor);
+rotasClassificacao.post('/cores/:id/excluir', classificacao.excluirCor);
 rotasClassificacao.post('/:tipo', classificacao.criar);
 rotasClassificacao.post('/:tipo/:id', classificacao.salvar);
 router.use('/classificacao', rotasClassificacao);
@@ -155,7 +155,11 @@ const rotasCanaisDenuncia = Router();
 rotasCanaisDenuncia.use(exigirPapelAdmin);
 rotasCanaisDenuncia.param('id', soNumeros);
 rotasCanaisDenuncia.get('/', canaisDenuncia.listar);
+rotasCanaisDenuncia.post('/', canaisDenuncia.criar);
 rotasCanaisDenuncia.post('/:id', canaisDenuncia.salvar);
 router.use('/canais-denuncia', rotasCanaisDenuncia);
+
+router.get('/paginas/:slug', exigirPapelAdmin, paginas.editar);
+router.post('/paginas/:slug', exigirPapelAdmin, paginas.salvar);
 
 export default router;

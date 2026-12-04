@@ -4,10 +4,12 @@ import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { prisma } from '../src/db/prisma.js';
 import { mockPrisma, restaurarPrisma } from './helpers/mockPrisma.js';
+import { simularPaginas } from './helpers/paginas.js';
 
 const app = createApp();
 
 beforeEach(() => {
+  simularPaginas();
   mockPrisma(prisma.canalDenuncia, 'findMany', async () => [
     {
       nome: 'Disque 100 · Direitos Humanos',
@@ -31,6 +33,15 @@ beforeEach(() => {
       telefone: '136',
       link: 'https://www.gov.br/saude/pt-br/canais-de-atendimento/ouvsus',
       ordem: 3,
+      ativo: true,
+    },
+    {
+      grupo: 'APOIO_EMOCIONAL',
+      nome: 'CVV · Centro de Valorização da Vida',
+      descricao: 'Apoio emocional e prevenção do suicídio.',
+      telefone: '188',
+      link: 'https://cvv.org.br',
+      ordem: 1,
       ativo: true,
     },
   ]);
@@ -65,7 +76,6 @@ for (const [caminho, titulo] of paginas) {
     const res = await request(app).get(caminho);
     assert.equal(res.status, 200);
     assert.match(res.text, new RegExp(`<h1>${titulo}</h1>`));
-    // Link do menu marcado como página atual
     assert.match(res.text, new RegExp(`href="${caminho}"\\s+aria-current="page"`));
   });
 }
@@ -82,6 +92,10 @@ test('canais de denúncia trazem os telefones oficiais', async () => {
   for (const numero of ['100', '136', '197', '188']) {
     assert.match(res.text, new RegExp(`href="tel:${numero}"`));
   }
+  // O CVV aparece só na seção de apoio emocional, depois dos canais de denúncia.
+  const [denuncia, apoio] = res.text.split('<h2>Apoio emocional</h2>');
+  assert.doesNotMatch(denuncia, /tel:188/);
+  assert.match(apoio, /tel:188/);
 });
 
 test('página de privacidade explica o uso do IP e que ele não vai para o banco', async () => {
@@ -99,6 +113,14 @@ test('página de privacidade cita os serviços de terceiros que o site realmente
   assert.match(res.text, /serviço de envio de e-mails/);
   assert.match(res.text, /Estados Unidos/);
   assert.match(res.text, /Google Maps/);
+});
+
+test('rodapé mostra a marca da Somos servida pelo próprio site, com link e texto alternativo', async () => {
+  const res = await request(app).get('/sobre');
+  const [rodape] = res.text.match(/<footer class="rodape">[\s\S]*?<\/footer>/);
+  assert.match(rodape, /href="https:\/\/www\.somos\.org\.br"/);
+  assert.match(rodape, /<img src="\/img\/somos\.png"[^>]*alt="ONG Somos: Comunicação/);
+  assert.equal((await request(app).get('/img/somos.png')).status, 200);
 });
 
 test('fonte é servida localmente com cache longo', async () => {

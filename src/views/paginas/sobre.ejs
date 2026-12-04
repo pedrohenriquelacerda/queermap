@@ -2,42 +2,9 @@
 <main id="conteudo" class="conteudo texto">
   <%- include('../partials/rascunho') %>
 
-  <h1>Sobre o Mapa SerQueer</h1>
-  <p class="lead">
-    Um mapa de espaços de cuidado em saúde para a população LGBTQIA+ de Porto Alegre, com
-    informações conferidas pela ONG Somos.
-  </p>
-
-  <h2>O que está no mapa</h2>
-  <ul>
-    <li>Ambulatórios trans;</li>
-    <li>ONGs e coletivos que prestam serviços à população LGBTQIA+;</li>
-    <li>
-      Serviços de saúde sexual e prevenção, como SAE (Serviço de Assistência Especializada em
-      HIV/aids), PEP (profilaxia pós-exposição) e PrEP (profilaxia pré-exposição);
-    </li>
-    <li>Abrigos e albergues que oferecem acolhimento;</li>
-    <li>Casas de acolhimento.</li>
-  </ul>
-
-  <h2>Como os locais entram no mapa</h2>
-  <p>
-    Todos os locais são cadastrados e revisados pela equipe da ONG Somos. Nenhum local aparece no
-    mapa sem essa validação. Cada local mostra características informadas pela ONG, como
-    <em>respeita o nome social</em> ou <em>oferece PrEP</em>.
-  </p>
-  <p>
-    Não há notas nem comentários públicos. Para sugerir um novo local ou contar como foi um
-    atendimento, use <a href="/enviar">Enviar sugestão ou relato</a>. O que você enviar chega
-    apenas à equipe da ONG Somos.
-  </p>
-
-  <h2>Quem faz o projeto</h2>
-  <p>
-    O projeto é desenvolvido pela ONG Somos em parceria com estudantes da disciplina de Engenharia de
-    Software II da Universidade Federal de Ciências da Saúde de Porto Alegre (UFCSPA): Gustavo,
-    Pedro, Samantha e Vitória.
-  </p>
+  <h1><%= titulo %></h1>
+  <%# Texto editado no painel; o textoParaHtml escapa tudo e só gera títulos, listas, negrito e links seguros. %>
+  <%- html %>
 
   <p><a class="botao" href="/">Ver o mapa</a></p>
 </main>

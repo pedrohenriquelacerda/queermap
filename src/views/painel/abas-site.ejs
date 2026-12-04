@@ -1,0 +1,11 @@
+<div class="cabecalho-pagina">
+  <div>
+    <h1>Páginas do site</h1>
+    <p class="cabecalho-pagina__descricao">Canais, Sobre e Privacidade, como o público vê no site.</p>
+  </div>
+</div>
+<nav class="abas" aria-label="Páginas do site">
+  <% for (const [href, texto] of [['/painel/canais-denuncia', 'Canais de denúncia'], ['/painel/paginas/sobre', 'Sobre'], ['/painel/paginas/privacidade', 'Privacidade']]) { %>
+  <a href="<%= href %>" <% if (caminho === href) { %>aria-current="page"<% } %>><%= texto %></a>
+  <% } %>
+</nav>

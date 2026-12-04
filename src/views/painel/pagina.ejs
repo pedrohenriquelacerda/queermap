@@ -1,0 +1,31 @@
+<%- include('../partials/head') %>
+<main id="conteudo" class="painel-conteudo">
+  <%- include('abas-site') %>
+
+  <% if (conflito) { %>
+  <div class="alerta alerta--aviso" role="alert">
+    <p>Outra pessoa salvou esta página enquanto você editava. Seu texto está abaixo: confira a <a href="/<%= slug %>" target="_blank" rel="noopener">versão no site</a> e salve de novo para substituí-la.</p>
+  </div>
+  <% } %>
+
+  <form class="cartao" method="post" action="/painel/paginas/<%= slug %>" novalidate>
+    <h2><%= pagina.titulo %></h2>
+    <input type="hidden" name="versao" value="<%= valores.versao %>" />
+    <%- include('../partials/campo', { id: 'pagina-conteudo', nome: 'conteudo', rotulo: 'Texto da página', tipo: 'textarea', valor: valores.conteudo, erros, attrs: { required: true, maxlength: 20000, rows: 24, class: 'texto-pagina' } }) %>
+    <details class="ajuda-formato">
+      <summary>Como formatar</summary>
+      <ul>
+        <li><code>## Título</code> cria um subtítulo.</li>
+        <li><code>- item</code> no começo da linha cria um item de lista.</li>
+        <li>Uma linha em branco separa os parágrafos; o primeiro parágrafo aparece em destaque.</li>
+        <li><code>**texto**</code> deixa o texto em negrito.</li>
+        <li><code>[texto](https://site.org)</code> cria um link; também valem <code>mailto:</code>, <code>tel:</code> e endereços do próprio site, como <code>/enviar</code>.</li>
+      </ul>
+    </details>
+    <div class="acoes acoes--rodape">
+      <button class="botao" type="submit">Salvar página</button>
+      <a class="botao botao--secundario" href="/<%= slug %>" target="_blank" rel="noopener">Ver no site <span aria-hidden="true">↗</span></a>
+    </div>
+  </form>
+</main>
+<%- include('../partials/foot') %>
