@@ -1,43 +1,108 @@
 <%- include('../../partials/head') %>
+<%
+  const total = Object.values(contagens).reduce((a, b) => a + b, 0);
+  const abas = [
+    { valor: undefined, texto: 'Todos', n: total },
+    { valor: 'NOVO', texto: 'Novos', n: contagens.NOVO },
+    { valor: 'EM_ANALISE', texto: 'Em análise', n: contagens.EM_ANALISE },
+    { valor: 'RESOLVIDO', texto: 'Resolvidos', n: contagens.RESOLVIDO },
+    { valor: 'ARQUIVADO', texto: 'Arquivados', n: contagens.ARQUIVADO },
+  ];
+  const comFiltro = Boolean(filtros.tipo || filtros.status || filtros.naoLidos || filtros.sinalizados);
+%>
 <main id="conteudo" class="painel-conteudo">
-  <div class="cabecalho-pagina"><h1>Envios</h1><p>Sugestões e relatos recebidos pela ONG Somos</p></div>
-  <form method="get" class="cartao filtros-envios">
-    <div class="campo">
+  <div class="cabecalho-pagina">
+    <div>
+      <h1>Envios</h1>
+      <p class="cabecalho-pagina__descricao">Sugestões e relatos recebidos pela ONG Somos.</p>
+    </div>
+  </div>
+
+  <nav class="abas" aria-label="Situação">
+    <% for (const a of abas) { %>
+    <a href="/painel/envios<%= consulta({ status: a.valor }) %>" <% if (filtros.status === a.valor) { %>aria-current="page"<% } %>>
+      <%= a.texto %> <span class="abas__n <%= a.valor === 'NOVO' && a.n ? 'abas__n--alerta' : '' %>"><%= a.n %></span>
+    </a>
+    <% } %>
+  </nav>
+
+  <% const extras = [filtros.naoLidos, filtros.sinalizados].filter(Boolean).length; %>
+  <% const ativos = extras + [filtros.tipo, filtros.ordem === 'antigos'].filter(Boolean).length; %>
+  <form method="get" class="filtros-envios" data-envio-automatico>
+    <% if (filtros.status) { %><input type="hidden" name="status" value="<%= filtros.status %>" /><% } %>
+    <div class="filtros-painel__campo">
       <label for="tipo" class="campo__rotulo">Tipo</label>
-      <select id="tipo" name="tipo"><option value="">Todos os tipos</option>
+      <select id="tipo" name="tipo" class="seletor">
+        <option value="">Todos os tipos</option>
         <% for (const [valor, nome] of Object.entries(tipos)) { %>
         <option value="<%= valor %>" <%= filtros.tipo === valor ? 'selected' : '' %>><%= nome %></option>
         <% } %>
       </select>
     </div>
-    <div class="campo">
-      <label for="status" class="campo__rotulo">Situação</label>
-      <select id="status" name="status"><option value="">Todas as situações</option>
-        <% for (const [valor, nome] of Object.entries(situacoes)) { %>
-        <option value="<%= valor %>" <%= filtros.status === valor ? 'selected' : '' %>><%= nome %></option>
-        <% } %>
+    <div class="filtros-painel__campo">
+      <label for="ordem" class="campo__rotulo">Ordem</label>
+      <select id="ordem" name="ordem" class="seletor">
+        <option value="recentes" <%= filtros.ordem === 'recentes' ? 'selected' : '' %>>Mais recentes primeiro</option>
+        <option value="antigos" <%= filtros.ordem === 'antigos' ? 'selected' : '' %>>Mais antigos primeiro</option>
       </select>
     </div>
-    <button class="botao" type="submit">Filtrar</button>
-    <a class="botao botao--fantasma" href="/painel/envios">Limpar filtros</a>
+    <details class="filtros-painel" data-filtros-painel>
+      <summary class="botao botao--secundario">
+        Filtros<% if (extras) { %> <span class="abas__n"><%= extras %></span><% } %>
+      </summary>
+      <div class="filtros-painel__painel">
+        <label class="filtros-painel__opcao">
+          <input type="checkbox" name="naoLidos" value="1" <%= filtros.naoLidos ? 'checked' : '' %> /> Só não lidos
+        </label>
+        <label class="filtros-painel__opcao">
+          <input type="checkbox" name="sinalizados" value="1" <%= filtros.sinalizados ? 'checked' : '' %> /> Só sinalizados
+        </label>
+      </div>
+    </details>
+    <div class="filtros-painel__acoes">
+      <button class="botao botao--secundario" type="submit" data-aplicar>Aplicar</button>
+      <% if (ativos) { %><a class="botao botao--fantasma" href="/painel/envios<%= consulta({ tipo: undefined, ordem: 'recentes', naoLidos: false, sinalizados: false }) %>">Limpar filtros</a><% } %>
+    </div>
   </form>
+
   <% if (!envios.length) { %>
-  <div class="cartao estado-vazio"><p>Nenhum envio encontrado. Se estiver usando filtros, tente outros ou use Limpar filtros.</p></div>
+  <div class="cartao estado-vazio">
+    <% if (filtros.status === 'NOVO' && !filtros.tipo && !filtros.naoLidos && !filtros.sinalizados) { %>
+    <p><strong>Nenhum envio novo.</strong> Tudo em dia por aqui.</p>
+    <% } else if (comFiltro) { %>
+    <p>
+      Nenhum envio<%= filtros.naoLidos ? ' não lido' : '' %><%= filtros.sinalizados ? ' sinalizado' : '' %><%= filtros.tipo ? ` do tipo “${tipos[filtros.tipo]}”` : '' %><%= filtros.status ? ` com a situação “${situacoes[filtros.status]}”` : '' %>.
+    </p>
+    <a class="botao botao--secundario" href="/painel/envios">Limpar filtros</a>
+    <% } else { %>
+    <p>Nenhum envio recebido ainda. Quando alguém enviar uma sugestão ou relato, ele aparece aqui.</p>
+    <% } %>
+  </div>
   <% } else { %>
   <div class="tabela-rolagem">
-    <table class="tabela">
-      <caption class="visualmente-oculto">Envios recebidos, do mais recente para o mais antigo</caption>
-      <thead><tr><th scope="col">Tipo</th><th scope="col">Local</th><th scope="col">Data</th><th scope="col">Situação</th><th scope="col">Avisos</th></tr></thead>
+    <table class="tabela tabela-envios">
+      <caption class="visualmente-oculto">Envios recebidos, do mais recente para o mais antigo. Os não lidos aparecem em negrito.</caption>
+      <thead><tr><th scope="col">Envio</th><th scope="col">Local</th><th scope="col">Recebido em</th><th scope="col">Situação</th><th scope="col" class="celula-avisos">Avisos</th></tr></thead>
       <tbody>
         <% for (const e of envios) { %>
-        <tr class="<%= e.sinalizado ? 'envio-sinalizado' : '' %>">
-          <td><a href="/painel/envios/<%= e.id %>"><%= tipos[e.tipo] %> #<%= e.id %></a></td>
-          <td><%= e.local?.nome || e.nomeLocalSugerido || e.nomeLocalRelato || 'Não informado' %></td>
-          <td><%= fmt.data(e.criadoEm) %></td>
-          <td><span class="etiqueta etiqueta--<%= e.status === 'NOVO' ? 'aviso' : 'neutra' %>"><%= situacoes[e.status] %></span></td>
+        <tr class="<%= e.lidoEm ? '' : 'envio-nao-lido' %> <%= e.sinalizado ? 'envio-sinalizado' : '' %>">
           <td>
+            <a class="envio-link" href="/painel/envios/<%= e.id %><%= detalhe %>">
+              <% if (!e.lidoEm) { %><span class="ponto-nao-lido" aria-hidden="true"></span><% } %><%= tipos[e.tipo] %>
+            </a>
+            <span class="envio-id">#<%= e.id %></span>
+          </td>
+          <td>
+            <%= e.local?.nome || e.nomeLocalSugerido || e.nomeLocalRelato || 'Não informado' %>
+            <% if (e.categoriaSugerida) { %><span class="envio-id"><%= e.categoriaSugerida.nome %></span>
+            <% } else if (e.categoriaSugeridaOutra) { %><span class="envio-id">Outro tipo: <%= e.categoriaSugeridaOutra %></span><% } %>
+          </td>
+          <td class="celula-data"><%= fmt.data(e.criadoEm) %></td>
+          <td><span class="etiqueta etiqueta--<%= cores[e.status] %>"><%= situacoes[e.status] %></span></td>
+          <td class="celula-avisos">
             <% if (!e.lidoEm) { %><span class="etiqueta etiqueta--neutra">Não lido</span><% } %>
-            <% if (e.sinalizado) { %><strong>Sinalizado</strong><p class="campo__ajuda"><%= e.motivoFiltro || 'Revisar conteúdo' %></p><% } %>
+            <% if (e.sinalizado) { %><span class="sinal-envio" role="img" aria-label="Sinalizado pela equipe" title="Sinalizado pela equipe">!</span><% } %>
+            <% if (e.motivoFiltro) { %><p class="campo__ajuda">Filtro: <%= e.motivoFiltro %></p><% } %>
           </td>
         </tr>
         <% } %>
@@ -45,10 +110,12 @@
     </table>
   </div>
   <% } %>
+  <% if (filtros.pagina > 1 || proxima) { %>
   <nav class="paginacao-envios" aria-label="Páginas de envios">
-    <% if (filtros.pagina > 1) { %><a class="botao botao--secundario" href="<%= urlPagina(filtros.pagina - 1) %>">Anterior</a><% } %>
+    <% if (filtros.pagina > 1) { %><a class="botao botao--secundario" href="<%= urlPagina(filtros.pagina - 1) %>"><span aria-hidden="true">←</span> Mais recentes</a><% } %>
     <span>Página <%= filtros.pagina %></span>
-    <% if (proxima) { %><a class="botao botao--secundario" href="<%= urlPagina(filtros.pagina + 1) %>">Próxima</a><% } %>
+    <% if (proxima) { %><a class="botao botao--secundario" href="<%= urlPagina(filtros.pagina + 1) %>">Mais antigos <span aria-hidden="true">→</span></a><% } %>
   </nav>
+  <% } %>
 </main>
 <%- include('../../partials/foot') %>

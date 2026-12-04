@@ -1,5 +1,4 @@
-// TOTP (RFC 6238: SHA-1, 6 dígitos, 30 s), compatível com Google Authenticator, Authy etc.
-// Sem dependências: só o node:crypto.
+// TOTP (RFC 6238: SHA-1, 6 dígitos, 30 s), compatível com os apps autenticadores comuns.
 
 import {
   createCipheriv,
@@ -43,8 +42,6 @@ export function codigoDoPasso(segredo, passo) {
   return String(n).padStart(6, '0');
 }
 
-// Aceita o passo anterior e o seguinte (relógio do celular um pouco fora).
-// Retorna o passo que bateu, ou null.
 export function passoValido(segredo, codigo, agora = Date.now()) {
   if (!/^\d{6}$/.test(codigo)) return null;
   const atual = passoAtual(agora);

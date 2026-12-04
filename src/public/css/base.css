@@ -1,12 +1,3 @@
-/* Mapa SerQueer · estilos base (site público e painel)
- *
- * 1. Fontes        4. Layout            7. Componentes
- * 2. Tokens        5. Cabeçalho/rodapé  8. Utilitários
- * 3. Reset         6. Conteúdo (texto)
- *
- * Para mudar a identidade visual, altere só os tokens da seção 2.
- */
-
 /* ─── 1. Fontes ──────────────────────────────────────────────────────────── */
 
 @font-face {
@@ -28,10 +19,6 @@
 /* ─── 2. Tokens ──────────────────────────────────────────────────────────── */
 
 :root {
-  /* Identidade da ONG Somos: roxo #7d4c98, rosa #e63087, turquesa #5ac0d0, creme #f7f5dd.
-   * Contrastes (WCAG): roxo e roxo-escuro servem para texto e botões (AA).
-   * Rosa e turquesa puros ficam abaixo de 4,5:1 sobre branco, então são só detalhe,
-   * fundo e texto grande; para texto pequeno use as versões "-escura". */
   --cor-primaria: #7d4c98;
   --cor-primaria-escura: #5f3877;
   --cor-primaria-clara: #f0e8f5;
@@ -39,15 +26,32 @@
   --cor-destaque-escura: #b8246c;
   --cor-destaque-clara: #fde7f1;
   --cor-destaque-forte: #961d57;
+  --cor-logo: var(--somos-coral);
+  --cor-logo-forte: #d63a46;
   --cor-apoio: #5ac0d0;
   --cor-apoio-escura: #17707d;
   --cor-apoio-clara: #e3f4f7;
-  --cor-creme: #f7f5dd;
+
+  --somos-roxo: #7d4b9b;
+  --somos-laranja: #f5783c;
+  --somos-turquesa: #55c3d2;
+  --somos-coral: #f05a64;
+  --somos-magenta: #e83089;
+  --somos-vermelho-rosado: #e94456;
+  --somos-amarelo: #fcc46c;
+  --somos-rosa: #f296a7;
+  --somos-vermelho: #e72a51;
+  --somos-salmao: #f5aca5;
+  --somos-terracota: #ee7358;
+  --somos-pink: #ea5297;
+  --somos-framboesa: #e94175;
+  --somos-cinza: #f0f0f0;
 
   /* Superfícies e texto */
-  --cor-fundo: var(--cor-creme);
+  --cor-fundo: var(--somos-cinza);
   --cor-superficie: #fff;
   --cor-texto: #1f1d24;
+  --cor-grafite: #303030;
   --cor-suave: #5c5768;
   --cor-borda: #e0dcc0;
   --cor-borda-forte: #857d92;
@@ -95,10 +99,10 @@
   --esp-6: 2rem;
   --esp-7: 3rem;
 
-  /* Formas */
-  --raio: 8px;
-  --raio-grande: 12px;
-  --raio-pilula: 999px;
+  /* Formas: cantos retos, como no site da Somos; círculos (pinos, bolinhas) continuam redondos. */
+  --raio: 0;
+  --raio-grande: 0;
+  --raio-pilula: 0;
   --sombra: 0 1px 2px rgb(31 29 36 / 6%), 0 2px 8px rgb(31 29 36 / 6%);
   --sombra-forte: 0 4px 16px rgb(31 29 36 / 14%);
 
@@ -116,7 +120,6 @@
   box-sizing: border-box;
 }
 
-/* "hidden" sempre vence classes que definem display (ex.: .botao) */
 [hidden] {
   display: none !important;
 }
@@ -201,7 +204,6 @@ textarea {
   flex: 1;
 }
 
-/* Página do mapa: ocupa exatamente a tela, sem rolagem */
 .pagina--mapa {
   height: 100vh;
   height: 100dvh;
@@ -349,29 +351,29 @@ textarea {
 .nav a {
   padding: var(--esp-2) var(--esp-3);
   border-radius: var(--raio);
-  color: var(--cor-texto);
+  color: var(--cor-grafite);
   font-size: var(--texto-pequeno);
   font-weight: 700;
+  letter-spacing: 0.04em;
   text-decoration: none;
+  text-transform: uppercase;
 }
 
 .nav a:hover {
-  background: var(--cor-primaria-clara);
-  color: var(--cor-primaria-escura);
+  color: var(--cor-primaria);
 }
 
-/* Chamada principal do site: o rosa da ONG, o único bloco de cor cheia no topo */
 .nav a.nav__destaque {
   margin-left: var(--esp-1);
-  border: 1px solid var(--cor-destaque-escura);
-  background: var(--cor-destaque-escura);
+  border: 1px solid var(--cor-primaria);
+  background: var(--cor-primaria);
   color: #fff;
 }
 
 .nav a.nav__destaque:hover,
 .nav a.nav__destaque[aria-current='page'] {
-  border-color: var(--cor-destaque-forte);
-  background: var(--cor-destaque-forte);
+  border-color: var(--cor-grafite);
+  background: var(--cor-grafite);
   color: #fff;
   box-shadow: none;
   border-radius: var(--raio);
@@ -403,6 +405,27 @@ textarea {
 
 .rodape p {
   margin: 0;
+}
+
+.projeto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-1) var(--esp-2);
+}
+
+.projeto__somos {
+  display: inline-flex;
+}
+
+.projeto__somos img {
+  width: auto;
+  height: 2.5rem;
+}
+
+.pagina--mapa .rodape .projeto__somos img {
+  height: 1.75rem;
 }
 
 .rodape nav {
@@ -449,7 +472,7 @@ textarea {
   align-items: center;
   justify-content: center;
   gap: var(--esp-2);
-  min-height: 2.75rem; /* alvo de toque confortável */
+  min-height: 2.75rem;
   padding: var(--esp-2) var(--esp-4);
   border: 1px solid var(--cor-primaria);
   border-radius: var(--raio);
@@ -462,8 +485,8 @@ textarea {
 }
 
 .botao:hover {
-  border-color: var(--cor-primaria-escura);
-  background: var(--cor-primaria-escura);
+  border-color: var(--cor-grafite);
+  background: var(--cor-grafite);
   color: #fff;
 }
 
@@ -548,6 +571,28 @@ textarea {
   background: var(--cor-superficie);
 }
 
+.campo select,
+.seletor {
+  appearance: none;
+  padding-right: 2.5rem;
+  background: var(--cor-superficie)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235c5768' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    no-repeat right var(--esp-3) center / 0.75rem;
+}
+
+.seletor {
+  min-height: 2.75rem;
+  padding: var(--esp-2) 2.5rem var(--esp-2) var(--esp-3);
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--raio);
+}
+
+.seletor:focus {
+  border-color: var(--cor-primaria);
+  outline: 2px solid var(--cor-primaria);
+  outline-offset: 0;
+}
+
 .campo textarea {
   min-height: 8rem;
   resize: vertical;
@@ -567,7 +612,6 @@ textarea {
   border-color: var(--cor-erro);
 }
 
-/* Caixa de seleção / opção com texto ao lado */
 .opcao {
   display: flex;
   align-items: flex-start;
@@ -599,8 +643,6 @@ textarea {
   margin-bottom: 0;
 }
 
-/* Etiqueta */
-/* Características do local: turquesa da ONG, para não se confundir com ações e categorias (roxo) */
 .etiqueta {
   display: inline-block;
   padding: 0.125rem var(--esp-2);
@@ -630,6 +672,16 @@ textarea {
 .etiqueta--neutra {
   background: #eeecf1;
   color: var(--cor-suave);
+}
+
+.etiqueta--destaque {
+  background: var(--cor-destaque-clara);
+  color: var(--cor-destaque-forte);
+}
+
+.etiqueta--grande {
+  padding: var(--esp-1) var(--esp-3);
+  font-size: var(--texto-base);
 }
 
 .etiquetas {
@@ -691,11 +743,16 @@ textarea {
   vertical-align: top;
 }
 
-.tabela th {
-  background: var(--cor-fundo);
-  color: var(--cor-suave);
+.tabela thead th {
+  border-bottom: 0;
+  background: var(--cor-logo-forte);
+  color: #fff;
   font-weight: 700;
   white-space: nowrap;
+}
+
+.tabela tbody th {
+  font-weight: 700;
 }
 
 .tabela .etiqueta {
@@ -786,26 +843,6 @@ textarea {
 
 .modal-canais__cabecalho h2 {
   margin-bottom: var(--esp-3);
-}
-
-.canais-painel {
-  display: grid;
-  gap: var(--esp-4);
-}
-
-.canais-painel__item {
-  display: grid;
-  gap: var(--esp-3);
-}
-
-.canais-painel__item h2 {
-  margin: 0;
-  font-size: var(--titulo-3);
-}
-
-.canais-painel__campos {
-  display: grid;
-  gap: var(--esp-3);
 }
 
 /* Formulário de envio (sugestão/relato) */
@@ -936,6 +973,8 @@ textarea {
 
   .nav a {
     padding: var(--esp-2);
+    letter-spacing: 0;
+    text-transform: none;
   }
 
   .pagina--mapa .rodape {

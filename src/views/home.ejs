@@ -10,11 +10,11 @@
 
   <aside class="lateral" aria-labelledby="titulo-lista">
     <div class="lateral__topo">
-      <h1 id="titulo-lista" class="lateral__titulo">Espaços de cuidado em Porto Alegre</h1>
+      <h1 id="titulo-lista" class="lateral__titulo">Espaços de cuidado no Rio Grande do Sul</h1>
 
       <% if (locais.length > 0) { %>
       <form class="filtros" action="/" id="filtros" aria-label="Filtros">
-        <%# Busca na lista (nome, bairro, tipo ou característica). No celular fica sempre à vista, ao lado do botão Filtros. %>
+        <%# Busca por nome, bairro, tipo ou característica, sempre à vista no celular. %>
         <div class="filtros__busca" role="search">
           <div class="campo campo--busca">
             <label class="visualmente-oculto" for="busca">Buscar local ou serviço</label>
@@ -39,14 +39,11 @@
 
         <%# Ordena a lista pelo mais perto (o mapa.js mostra o botão e usa a posição só no navegador). %>
         <div class="perto">
-          <button type="button" class="botao botao--fantasma botao--pequeno" id="perto-de-mim" hidden>
+          <button type="button" class="botao botao--secundario botao--pequeno" id="perto-de-mim" hidden>
             Perto de mim
           </button>
           <p class="perto__status" id="perto-status" role="status" aria-live="polite" hidden>
             <span id="perto-texto"></span>
-            <button type="button" class="botao botao--fantasma botao--pequeno" id="perto-limpar">
-              Ordem padrão
-            </button>
           </p>
         </div>
 
@@ -58,21 +55,6 @@
               &times;
             </button>
           </div>
-
-          <% if (destaque.length > 0) { %>
-          <fieldset class="filtros__destaque">
-            <legend>Mais procuradas</legend>
-            <div class="chips">
-              <% for (const c of destaque) { %>
-              <label class="chip">
-                <input type="checkbox" name="car" value="<%= c.slug %>" />
-                <span><%= c.nome %></span>
-              </label>
-              <% } %>
-            </div>
-            <p class="filtros__dica">Mostra só os locais que têm todas as marcadas.</p>
-          </fieldset>
-          <% } %>
 
           <%# Aberto por padrão: o tipo de serviço é o filtro principal. %>
           <details class="filtros__grupo" open>
@@ -88,14 +70,14 @@
             <% } %>
           </details>
 
-          <% if (outras.length > 0) { %>
-          <details class="filtros__grupo filtros__mais">
+          <% if (caracteristicas.length > 0) { %>
+          <details class="filtros__grupo filtros__mais" open>
             <summary>
-              <%= destaque.length > 0 ? 'Mais características' : 'Características' %>
+              Características
               <span class="filtros__contador" data-contador="car-mais"></span>
             </summary>
-            <p class="filtros__dica">Mostra só os locais que têm todas as marcadas.</p>
-            <% for (const c of outras) { %>
+            <p class="filtros__dica">Aparecem só os locais com todas as características marcadas.</p>
+            <% for (const c of caracteristicas) { %>
             <label class="opcao">
               <input type="checkbox" name="car" value="<%= c.slug %>" />
               <%= c.nome %>
@@ -162,10 +144,14 @@
       Nenhum local encontrado com esses filtros.
     </p>
     <% } %>
+    <%# No celular o rodapé some para o mapa ocupar a tela; os links ficam no fim da lista. %>
+    <div class="lateral__rodape">
+      <%- include('partials/links-rodape', { rotulo: 'Rodapé da lista' }) %>
+    </div>
   </aside>
 
   <% if (locais.length > 0) { %>
-  <%# Atalhos do filtro de tipo sobre o mapa, no celular (o mapa.js mostra e liga às caixas). Tipos sem locais ficam escondidos. %>
+  <%# Atalhos de tipo sobre o mapa no celular, ligados pelo mapa.js às caixas do filtro. %>
   <div class="atalhos-tipo" id="atalhos-tipo" hidden>
     <div class="atalhos-tipo__botoes" role="group" aria-label="Filtrar por tipo de serviço">
       <% for (const c of categorias) { %>

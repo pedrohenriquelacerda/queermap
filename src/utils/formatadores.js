@@ -1,5 +1,3 @@
-// Funções de apresentação usadas nas views (expostas em app.locals.fmt).
-
 export function endereco(l) {
   const rua = [l.logradouro, l.numero].filter(Boolean).join(', ');
   const complemento = l.complemento ? ` – ${l.complemento}` : '';
@@ -18,7 +16,6 @@ export function linkWhatsapp(whatsapp) {
   return `https://wa.me/${digitos.startsWith('55') ? digitos : `55${digitos}`}`;
 }
 
-// Só aceita http(s): impede links "javascript:" cadastrados por engano ou má-fé.
 export function urlSegura(valor) {
   try {
     const url = new URL(valor);
@@ -28,9 +25,6 @@ export function urlSegura(valor) {
   }
 }
 
-// Rota até o local no Google Maps (formato oficial de links, sem chave de API; no celular abre o
-// aplicativo). Usa as coordenadas, o pino que a ONG conferiu, e não o texto do endereço. A origem
-// é escolhida pela pessoa dentro do Google Maps, então o nosso servidor não sabe de onde ela parte.
 export function linkComoChegar(l) {
   const destino = `${l.latitude},${l.longitude}`;
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destino)}`;
@@ -57,8 +51,7 @@ export function dataHora(valor) {
   return valor ? formatoDataHora.format(new Date(valor)) : '';
 }
 
-// Histórico de ações: o código gravado na auditoria vira um texto para a equipe da ONG.
-// Ação nova sem rótulo aparece com o próprio código (nunca some do histórico).
+// Rótulos do histórico de ações; uma ação sem rótulo aparece com o próprio código.
 const ROTULOS_ACAO = {
   'sessao.entrar': 'Entrou no painel',
   'sessao.sair': 'Saiu do painel',
@@ -69,6 +62,7 @@ const ROTULOS_ACAO = {
   'admin.atualizar': 'Editou uma conta da equipe',
   'admin.redefinir_senha': 'Redefiniu a senha de uma conta',
   'admin.redefinir_2fa': 'Redefiniu a verificação em duas etapas de uma conta',
+  'admin.excluir': 'Excluiu uma conta que nunca foi usada',
   'local.criar': 'Cadastrou um local',
   'local.atualizar': 'Editou um local',
   'local.publicar': 'Publicou um local',
@@ -81,10 +75,15 @@ const ROTULOS_ACAO = {
   'categoria.reordenar': 'Reordenou os tipos de serviço',
   'caracteristica.criar': 'Criou uma característica',
   'caracteristica.atualizar': 'Editou uma característica',
+  'cor.criar': 'Salvou uma cor personalizada',
+  'cor.excluir': 'Removeu uma cor personalizada',
+  'canal_denuncia.criar': 'Cadastrou um canal de denúncia',
   'canal_denuncia.atualizar': 'Editou um canal de denúncia',
+  'pagina.atualizar': 'Editou o texto de uma página do site',
   'envio.ler': 'Abriu um envio pela primeira vez',
   'envio.situacao': 'Mudou a situação de um envio',
   'envio.anotar': 'Editou as anotações de um envio',
+  'envio.sinalizar': 'Mudou a sinalização de um envio',
 };
 
 export function acaoAuditoria(codigo) {
@@ -98,6 +97,8 @@ const ROTULOS_ENTIDADE = {
   categoria: 'Tipo de serviço',
   caracteristica: 'Característica',
   CanalDenuncia: 'Canal de denúncia',
+  CorPersonalizada: 'Cor personalizada',
+  Pagina: 'Página do site',
 };
 
 export function entidadeAuditoria(entidade) {
@@ -121,7 +122,6 @@ export function normalizar(texto) {
     .toLowerCase();
 }
 
-// JSON seguro para colocar dentro de <script type="application/json">.
 export function jsonSeguro(valor) {
   return JSON.stringify(valor).replace(/</g, '\\u003c');
 }

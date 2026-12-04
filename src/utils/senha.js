@@ -1,5 +1,4 @@
-// Hash de senha com scrypt (nativo do Node, sem dependências).
-// Formato salvo: scrypt$N$r$p$sal$hash (sal e hash em base64).
+// Hash de senha com scrypt, salvo como scrypt$N$r$p$sal$hash (base64).
 
 import { scrypt, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
@@ -43,10 +42,16 @@ export async function verificarSenhaFicticia(senha) {
   return false;
 }
 
-// Senha provisória legível, sem caracteres ambíguos (0/O, 1/l/I). Ex.: "kq7m-x4pz-9tnc".
+// Senha provisória legível, sem caracteres ambíguos (ex.: "kq7m-x4pz-9tnc").
 export function gerarSenhaProvisoria() {
   const alfabeto = 'abcdefghjkmnpqrstuvwxyz23456789';
   const bloco = () =>
     Array.from({ length: 4 }, () => alfabeto[randomInt(alfabeto.length)]).join('');
   return [bloco(), bloco(), bloco()].join('-');
+}
+
+export const VALIDADE_SENHA_PROVISORIA_HORAS = 48;
+
+export function validadeSenhaProvisoria(agora = new Date()) {
+  return new Date(agora.getTime() + VALIDADE_SENHA_PROVISORIA_HORAS * 60 * 60 * 1000);
 }

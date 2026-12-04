@@ -17,6 +17,10 @@ export default [
     },
   },
   {
+    files: ['src/services/emailService.js'],
+    rules: { 'preserve-caught-error': 'off' },
+  },
+  {
     files: ['src/public/js/**/*.js'],
     languageOptions: {
       sourceType: 'module',

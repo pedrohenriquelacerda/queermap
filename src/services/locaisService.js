@@ -1,6 +1,6 @@
 import { prisma } from '../db/prisma.js';
 
-// Apenas campos que podem ir para o público. Nada de autoria, notas ou datas internas.
+// Só os campos públicos, sem autoria, notas ou datas internas.
 const camposPublicos = {
   id: true,
   nome: true,
@@ -39,7 +39,6 @@ export function listarPublicados() {
   });
 }
 
-// Todas as categorias ativas, mesmo sem locais: o filtro do mapa sempre mostra todas.
 export function listarCategoriasAtivas() {
   return prisma.categoria.findMany({
     where: { ativa: true },

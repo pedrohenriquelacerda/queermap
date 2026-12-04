@@ -176,7 +176,12 @@ test('POST /buscar-endereco busca só no RS e não exige login', async (t) => {
     chamadas.push(String(url));
     return new Response(
       JSON.stringify([
-        { lat: '-30.04', lon: '-51.22', display_name: 'Cidade Baixa, Porto Alegre' },
+        {
+          lat: '-30.04',
+          lon: '-51.22',
+          display_name: 'Cidade Baixa, Porto Alegre',
+          address: { suburb: 'Cidade Baixa', city: 'Porto Alegre' },
+        },
       ]),
     );
   });
@@ -184,8 +189,9 @@ test('POST /buscar-endereco busca só no RS e não exige login', async (t) => {
   const res = await buscarEndereco('Cidade Baixa');
   assert.equal(res.status, 200);
   assert.deepEqual(res.body.resultados, [
-    { lat: -30.04, lng: -51.22, descricao: 'Cidade Baixa, Porto Alegre' },
+    { lat: -30.04, lng: -51.22, descricao: 'Cidade Baixa, Porto Alegre', cidade: 'Porto Alegre' },
   ]);
+  assert.match(chamadas[0], /addressdetails=1/);
   assert.match(chamadas[0], /viewbox=-57\.65%2C-27\.08%2C-49\.69%2C-33\.75/);
   assert.match(chamadas[0], /bounded=1/);
 
@@ -234,7 +240,7 @@ test('GET / traz o campo de endereço para quando a localização não estiver d
   assert.match(res.text, /<input[^>]*id="endereco-pessoa"/);
 });
 
-test('GET / mostra as características mais procuradas como atalhos e o resto em "Mais características"', async () => {
+test('GET / lista todas as características numa lista só, aberta', async () => {
   mockPrisma(prisma.local, 'findMany', async () => [
     local({
       caracteristicas: [
@@ -246,17 +252,13 @@ test('GET / mostra as características mais procuradas como atalhos e o resto em
 
   const res = await request(app).get('/');
 
-  const atalhos = res.text.match(/<fieldset class="filtros__destaque">[\s\S]*?<\/fieldset>/)[0];
-  assert.match(atalhos, /name="car" value="oferece-prep"/);
-  assert.doesNotMatch(atalhos, /testagem-ist/);
-
-  const mais = res.text.match(
-    /<details class="filtros__grupo filtros__mais">[\s\S]*?<\/details>/,
+  assert.doesNotMatch(res.text, /Mais procuradas/);
+  const grupo = res.text.match(
+    /<details class="filtros__grupo filtros__mais" open>[\s\S]*?<\/details>/,
   )[0];
-  assert.match(mais, /name="car" value="testagem-ist"/);
-  assert.match(mais, /Mais características/);
-
-  // Cada característica aparece uma só vez nos filtros (os atalhos usam as mesmas caixas).
+  assert.match(grupo, /<summary>\s*Características\s/);
+  assert.match(grupo, /name="car" value="oferece-prep"/);
+  assert.match(grupo, /name="car" value="testagem-ist"/);
   assert.equal(res.text.match(/name="car"/g).length, 2);
 });
 
@@ -272,7 +274,7 @@ test('GET / desabilita tipos sem locais e explica como os filtros se combinam', 
   assert.doesNotMatch(res.text, /data-atalho-tipo="ambulatorio-trans" aria-pressed="false" hidden/);
 
   assert.match(res.text, /Marque mais de um para ver todos eles/);
-  assert.match(res.text, /Mostra só os locais que têm todas as marcadas/);
+  assert.match(res.text, /Aparecem só os locais com todas as características marcadas/);
 });
 
 test('GET / traz a busca, o "Perto de mim" e a folha de filtros do celular', async () => {
@@ -287,13 +289,10 @@ test('GET / traz a busca, o "Perto de mim" e a folha de filtros do celular', asy
   assert.match(res.text, /data-ir-para="lista"[\s\S]*?data-contagem-numero>1</);
 });
 
-test('GET / com locais sem as características em destaque mostra todas em "Características"', async () => {
-  mockPrisma(prisma.local, 'findMany', async () => [
-    local({ caracteristicas: [{ nome: 'Testagem rápida de IST', slug: 'testagem-ist' }] }),
-  ]);
+test('GET / sem características nos locais não mostra o grupo vazio', async () => {
+  mockPrisma(prisma.local, 'findMany', async () => [local({ caracteristicas: [] })]);
 
   const res = await request(app).get('/');
 
-  assert.doesNotMatch(res.text, /filtros__destaque/);
-  assert.match(res.text, /<summary>\s*Características\s/);
+  assert.doesNotMatch(res.text, /filtros__mais/);
 });

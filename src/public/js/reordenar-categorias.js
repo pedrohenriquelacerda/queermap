@@ -1,5 +1,4 @@
-// Reordenação de categorias por arrastar e soltar (Drag and drop).
-// Sem JavaScript, os botões ▲ e ▼ funcionam normalmente via requisições POST tradicionais.
+// Reordena as categorias arrastando; sem JavaScript, valem os botões ▲ e ▼.
 
 const tabela = document.getElementById('tabela-categorias');
 
@@ -39,6 +38,12 @@ if (tabela) {
     }
   }
 
+  // Só a alça torna a linha arrastável; no resto da linha o arraste rola a tabela de lado.
+  tbody.addEventListener('pointerdown', (e) => {
+    const tr = e.target.closest('tr.linha-arrastavel');
+    if (tr) tr.draggable = Boolean(e.target.closest('.alca-arrasto'));
+  });
+
   tbody.addEventListener('dragstart', (e) => {
     const tr = e.target.closest('tr.linha-arrastavel');
     if (!tr) return;
@@ -50,7 +55,10 @@ if (tabela) {
 
   tbody.addEventListener('dragend', (e) => {
     const tr = e.target.closest('tr.linha-arrastavel');
-    if (tr) tr.classList.remove('arrastando');
+    if (tr) {
+      tr.classList.remove('arrastando');
+      tr.draggable = false;
+    }
     tbody.querySelectorAll('.alvo-arrasto').forEach((el) => el.classList.remove('alvo-arrasto'));
     linhaArrastada = null;
   });

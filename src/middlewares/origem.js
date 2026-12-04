@@ -1,9 +1,5 @@
 import { env } from '../config/env.js';
 
-// Proteção contra CSRF: todo envio (POST etc.) precisa vir de uma página do próprio site.
-// Navegadores sempre mandam o cabeçalho Origin em envios de formulário; somado ao cookie
-// SameSite=Lax, isso impede que outro site faça ações em nome de quem está logado.
-
 const METODOS_SEGUROS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const origemDoSite = new URL(env.siteUrl).origin;
 

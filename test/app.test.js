@@ -1,12 +1,15 @@
-import { test } from 'node:test';
+import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { prisma } from '../src/db/prisma.js';
 import { mockPrisma, restaurarPrisma } from './helpers/mockPrisma.js';
+import { simularPaginas } from './helpers/paginas.js';
 
-// Sem sessionStore o express-session usa memória. Rotas fixas: não precisam do banco.
 const app = createApp();
+
+beforeEach(() => simularPaginas());
+afterEach(restaurarPrisma);
 
 test('arquivos do Leaflet são servidos localmente', async () => {
   const res = await request(app).get('/vendor/leaflet/leaflet.js');
@@ -51,7 +54,7 @@ test('erro interno não leva dados do usuário para o log', async (t) => {
   assert.match(res.text, /Algo deu errado/);
   const log = logs.join('\n');
   assert.match(log, /PrismaClientKnownRequestError P2002 em GET \/$/m);
-  assert.match(log, /at /); // onde aconteceu continua no log
+  assert.match(log, /at /);
   assert.doesNotMatch(log, /Sofri preconceito|pessoa@teste\.test/);
 });
 

@@ -7,13 +7,6 @@
 
 <%- include('canais-denuncia-lista') %>
 
-<h2>Apoio emocional</h2>
-<ul class="contatos">
-  <li class="cartao">
-    <h3>CVV · Centro de Valorização da Vida</h3>
-    <p>Apoio emocional e prevenção do suicídio. Gratuito, sigiloso e 24 horas.</p>
-    <div class="contatos__acoes">
-      <a class="botao botao--pequeno" href="tel:188" aria-label="Ligar 188 (CVV)">Ligar 188</a>
-    </div>
-  </li>
-</ul>
+<% if (canais.some((c) => c.grupo === 'APOIO_EMOCIONAL')) { %>
+<%- include('canais-denuncia-lista', { grupo: 'APOIO_EMOCIONAL' }) %>
+<% } %>

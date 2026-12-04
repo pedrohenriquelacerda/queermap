@@ -63,6 +63,14 @@ test('filtros de pessoa, ação e período são combinados na consulta', async (
   });
 });
 
+test('histórico pode listar do mais antigo para o mais recente', async () => {
+  const lista = mockPrisma(prisma.logAuditoria, 'findMany', async () => []);
+  const admin = await logar(app, 'admin@teste.test');
+  assert.equal((await admin.get('/painel/auditoria?ordem=antigos')).status, 200);
+  const consultaRegistros = lista.mock.calls.find((c) => !c.arguments[0].distinct).arguments[0];
+  assert.deepEqual(consultaRegistros.orderBy, [{ criadoEm: 'asc' }, { id: 'asc' }]);
+});
+
 test('ações e registros aparecem com nomes legíveis para a equipe', async () => {
   const admin = await logar(app, 'admin@teste.test');
   const resposta = await admin.get('/painel/auditoria');
@@ -76,7 +84,12 @@ test('ações e registros aparecem com nomes legíveis para a equipe', async () 
 
 test('filtro inválido mostra a página de erro do site, não texto puro', async () => {
   const admin = await logar(app, 'admin@teste.test');
-  for (const filtro of ['pessoa=abc', 'inicio=2026-02-30', 'inicio=2026-11-06&fim=2026-11-05']) {
+  for (const filtro of [
+    'pessoa=abc',
+    'inicio=2026-02-30',
+    'inicio=2026-11-06&fim=2026-11-05',
+    'ordem=aleatoria',
+  ]) {
     const resposta = await admin.get(`/painel/auditoria?${filtro}`);
     assert.equal(resposta.status, 400, filtro);
     assert.match(resposta.headers['content-type'], /text\/html/, filtro);

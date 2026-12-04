@@ -1,8 +1,6 @@
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { env } from '../config/env.js';
 
-// HMAC com segredo do servidor: não dá para descobrir o e-mail a partir do hash,
-// nem testar e-mails "na força bruta" sem o segredo.
 export function hmac(valor) {
   return createHmac('sha256', env.hashSecret).update(valor).digest('hex');
 }

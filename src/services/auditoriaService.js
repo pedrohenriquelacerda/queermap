@@ -1,6 +1,6 @@
 import { prisma } from '../db/prisma.js';
 
-// Registra uma ação do painel. Ex.: registrar(req, 'admin.criar', 'Admin', novo.id, { email })
+// Registra uma ação do painel no histórico.
 export function registrar(req, acao, entidade, entidadeId = null, detalhes = null, db = prisma) {
   return db.logAuditoria.create({
     data: { adminId: req.admin?.id ?? null, acao, entidade, entidadeId, detalhes },
@@ -28,7 +28,8 @@ export function contar(where) {
 }
 
 // Os "detalhes" de cada registro não são listados.
-export function listar(where, pagina) {
+export function listar(where, pagina, ordem = 'recentes') {
+  const direcao = ordem === 'antigos' ? 'asc' : 'desc';
   return prisma.logAuditoria.findMany({
     where,
     select: {
@@ -39,7 +40,7 @@ export function listar(where, pagina) {
       entidadeId: true,
       admin: { select: { nome: true, email: true } },
     },
-    orderBy: [{ criadoEm: 'desc' }, { id: 'desc' }],
+    orderBy: [{ criadoEm: direcao }, { id: direcao }],
     skip: (pagina - 1) * POR_PAGINA,
     take: POR_PAGINA,
   });

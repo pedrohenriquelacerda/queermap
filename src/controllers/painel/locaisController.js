@@ -2,7 +2,10 @@ import { idValido } from '../../utils/ids.js';
 import * as envios from '../../services/enviosPainelService.js';
 import * as service from '../../services/locaisPainelService.js';
 import * as auditoria from '../../services/auditoriaService.js';
-import { buscarEndereco } from '../../services/geocodificacaoService.js';
+import {
+  buscarEndereco,
+  enderecoDaPosicao as buscarEnderecoDaPosicao,
+} from '../../services/geocodificacaoService.js';
 import { urlSegura } from '../../utils/formatadores.js';
 import { validar, texto, textoOpcional as opcional, z } from '../../utils/validacao.js';
 import { createHmac, timingSafeEqual } from 'node:crypto';
@@ -76,8 +79,6 @@ export async function novo(req, res) {
   if (req.query.envio !== undefined) {
     const sugestao = await buscarSugestao(req.query.envio);
     if (!sugestao) return res.status(404).send('Sugestão não encontrada.');
-    // Preenche contatos reconhecíveis; preserva o texto original para revisão.
-    // A ONG confere endereço e coordenadas antes de salvar o rascunho.
     local = {
       ...local,
       nome: sugestao.nomeLocalSugerido,
@@ -94,7 +95,6 @@ export async function novo(req, res) {
 }
 
 export async function criar(req, res) {
-  // Só o identificador vem do formulário; o contexto original é relido do banco.
   const temSugestao = req.body.envioId !== undefined;
   const sugestao = temSugestao ? await buscarSugestao(req.body.envioId) : null;
   if (temSugestao && !sugestao) return res.status(404).send('Sugestão não encontrada.');
@@ -218,6 +218,20 @@ export async function geocodificar(req, res) {
   }
 }
 
+export async function enderecoDaPosicao(req, res) {
+  const lat = Number(req.query.lat);
+  const lng = Number(req.query.lng);
+  if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180)) {
+    return res.status(400).json({ erro: 'Posição inválida.' });
+  }
+  try {
+    res.json({ endereco: await buscarEnderecoDaPosicao(lat, lng) });
+  } catch (err) {
+    console.error('Busca do endereço do pino falhou:', err.message);
+    res.status(502).json({ erro: 'Não foi possível descobrir o endereço. Preencha à mão.' });
+  }
+}
+
 async function buscarSugestao(valor) {
   if (!idValido(valor)) return null;
   const envio = await envios.buscar(Number(valor));
@@ -240,7 +254,6 @@ async function renderizarFormulario(res, { local, erros = {}, sugestao = null })
   });
 }
 
-// Corpo do formulário de volta para o formato do local (para reexibir com os erros).
 function corpoParaLocal(corpo) {
   const caracteristicas = [corpo.caracteristicas ?? []].flat().map(Number);
   return { ...corpo, categoriaId: Number(corpo.categoriaId) || null, caracteristicas };

@@ -16,12 +16,8 @@ export const TIPOS = {
 
 // No relato, a pessoa escolhe um local do mapa ou "outro lugar" e digita o nome.
 export const OUTRO_LUGAR = 'outro';
-
-const id = () =>
-  z
-    .string()
-    .optional()
-    .transform((v) => (/^\d+$/.test(v ?? '') ? Number(v) : null));
+// Na sugestão, "Outro tipo de serviço", com o tipo descrito pela pessoa (opcional).
+export const OUTRO_TIPO = 'outro';
 
 const esquema = z
   .object({
@@ -29,7 +25,11 @@ const esquema = z
     localId: z.string().optional(),
     nomeLocalRelato: textoOpcional(150),
     nomeLocalSugerido: textoOpcional(150),
-    categoriaSugeridaId: id(),
+    categoriaSugeridaId: z
+      .string()
+      .optional()
+      .transform((v) => (v === OUTRO_TIPO ? OUTRO_TIPO : /^\d+$/.test(v ?? '') ? Number(v) : null)),
+    categoriaSugeridaOutra: textoOpcional(100),
     enderecoLocalSugerido: textoOpcional(300),
     contatoLocalSugerido: textoOpcional(200),
     mensagem: z
@@ -44,7 +44,9 @@ const esquema = z
     const erro = (campo, message) => ctx.addIssue({ code: 'custom', path: [campo], message });
     if (d.tipo === 'SUGESTAO_LOCAL') {
       if (!d.nomeLocalSugerido) erro('nomeLocalSugerido', 'Informe o nome do local sugerido.');
-      if (!d.categoriaSugeridaId) erro('categoriaSugeridaId', 'Escolha o tipo de serviço.');
+      if (!d.categoriaSugeridaId) {
+        erro('categoriaSugeridaId', 'Escolha o tipo de serviço.');
+      }
       if (!d.enderecoLocalSugerido) erro('enderecoLocalSugerido', 'Informe o endereço do local.');
       if (!d.contatoLocalSugerido) {
         erro('contatoLocalSugerido', 'Informe um telefone, site ou e-mail do local.');
@@ -78,6 +80,10 @@ export async function formulario(req, res) {
     tipo: doLocal ? 'RECLAMACAO' : '',
     ...pendente,
     localId: doLocal?.id ?? pendente.localId ?? (pendente.nomeLocalRelato ? OUTRO_LUGAR : ''),
+    categoriaSugeridaId:
+      pendente.tipo === 'SUGESTAO_LOCAL' && !pendente.categoriaSugeridaId
+        ? OUTRO_TIPO
+        : pendente.categoriaSugeridaId,
   };
   renderizar(res, { valores, locais, categorias, canais });
 }
@@ -102,7 +108,8 @@ export async function enviar(req, res) {
       erros: { localId: 'Escolha o local ou "Outro lugar".' },
     });
   }
-  if (ehSugestao && !categorias.some((c) => c.id === dados.categoriaSugeridaId)) {
+  const outroTipo = dados.categoriaSugeridaId === OUTRO_TIPO;
+  if (ehSugestao && !outroTipo && !categorias.some((c) => c.id === dados.categoriaSugeridaId)) {
     return renderizar(res.status(400), {
       ...formulario,
       erros: { categoriaSugeridaId: 'Escolha o tipo de serviço.' },
@@ -124,6 +131,15 @@ export async function enviar(req, res) {
     });
   }
 
+  if (!(await envios.reservarEmailDeCodigo())) {
+    console.error('Teto diário de e-mails de confirmação atingido: envios suspensos até amanhã.');
+    return renderizar(res.status(503), {
+      ...formulario,
+      erroGeral:
+        'Recebemos muitos envios hoje e não conseguimos mandar o código agora. Tente de novo amanhã.',
+    });
+  }
+
   const { verificacaoId, codigo } = await envios.criarVerificacao(emailHash);
   await enviarEmail({
     para: dados.email,
@@ -136,8 +152,6 @@ export async function enviar(req, res) {
     ].join('\n'),
   });
 
-  // Na sessão: os dados do envio e o hash do e-mail. O endereço só fica se a pessoa
-  // pediu contato (porque aí ele será salvo junto com o envio).
   req.session.envioPendente = {
     verificacaoId,
     emailHash,
@@ -147,7 +161,8 @@ export async function enviar(req, res) {
       localId,
       nomeLocalRelato: ehSugestao || localId ? null : dados.nomeLocalRelato,
       nomeLocalSugerido: ehSugestao ? dados.nomeLocalSugerido : null,
-      categoriaSugeridaId: ehSugestao ? dados.categoriaSugeridaId : null,
+      categoriaSugeridaId: ehSugestao && !outroTipo ? dados.categoriaSugeridaId : null,
+      categoriaSugeridaOutra: ehSugestao && outroTipo ? dados.categoriaSugeridaOutra : null,
       enderecoLocalSugerido: ehSugestao ? dados.enderecoLocalSugerido : null,
       contatoLocalSugerido: ehSugestao ? dados.contatoLocalSugerido : null,
       mensagem: dados.mensagem,
@@ -157,8 +172,6 @@ export async function enviar(req, res) {
   };
   res.redirect('/enviar/confirmar');
 }
-
-// ─── Passo 2: código ────────────────────────────────────────────────────────
 
 export function formularioCodigo(req, res) {
   const pendente = req.session.envioPendente;
@@ -184,9 +197,14 @@ export async function confirmar(req, res) {
   }
 
   const { dados } = pendente;
-  // O contato do local fica de fora: um site ali é esperado e não deve sinalizar "contém link".
   const filtro = analisar(
-    [dados.nomeLocalRelato, dados.nomeLocalSugerido, dados.enderecoLocalSugerido, dados.mensagem]
+    [
+      dados.nomeLocalRelato,
+      dados.nomeLocalSugerido,
+      dados.categoriaSugeridaOutra,
+      dados.enderecoLocalSugerido,
+      dados.mensagem,
+    ]
       .filter(Boolean)
       .join('\n'),
   );

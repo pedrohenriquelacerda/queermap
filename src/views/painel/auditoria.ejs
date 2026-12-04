@@ -2,31 +2,41 @@
 <main id="conteudo" class="painel-conteudo">
   <div class="cabecalho-pagina"><h1>Histórico de ações</h1></div>
 
-  <form class="cartao" method="get" action="/painel/auditoria" role="search">
-    <div class="grade-formulario">
-      <div class="campo">
-        <label for="pessoa">Pessoa</label>
-        <select id="pessoa" name="pessoa">
+  <% const ativos = [filtros.pessoa, filtros.acao, filtros.inicio || filtros.fim, filtros.ordem].filter(Boolean).length; %>
+  <form class="filtros-linha" method="get" action="/painel/auditoria" role="search" data-envio-automatico>
+      <div class="filtros-painel__campo">
+        <label for="pessoa" class="campo__rotulo">Pessoa</label>
+        <select id="pessoa" name="pessoa" class="seletor">
           <option value="">Todas</option>
           <% for (const pessoa of pessoas) { %>
           <option value="<%= pessoa.id %>" <%= filtros.pessoa === String(pessoa.id) ? 'selected' : '' %>><%= pessoa.nome %></option>
           <% } %>
         </select>
       </div>
-      <div class="campo">
-        <label for="acao">Tipo de ação</label>
-        <select id="acao" name="acao">
+      <div class="filtros-painel__campo">
+        <label for="acao" class="campo__rotulo">Tipo de ação</label>
+        <select id="acao" name="acao" class="seletor">
           <option value="">Todos os tipos</option>
           <% for (const codigo of acoes) { %>
           <option value="<%= codigo %>" <%= filtros.acao === codigo ? 'selected' : '' %>><%= fmt.acaoAuditoria(codigo) %></option>
           <% } %>
         </select>
       </div>
-      <div class="campo"><label for="inicio">De</label><input type="date" id="inicio" name="inicio" value="<%= filtros.inicio %>" /></div>
-      <div class="campo"><label for="fim">Até</label><input type="date" id="fim" name="fim" value="<%= filtros.fim %>" /></div>
-    </div>
-    <button class="botao" type="submit">Filtrar</button>
-    <a class="botao botao--fantasma" href="/painel/auditoria">Limpar filtros</a>
+      <div class="filtros-painel__datas">
+        <div class="filtros-painel__campo"><label for="inicio" class="campo__rotulo">De</label><input type="date" id="inicio" name="inicio" value="<%= filtros.inicio %>" /></div>
+        <div class="filtros-painel__campo"><label for="fim" class="campo__rotulo">Até</label><input type="date" id="fim" name="fim" value="<%= filtros.fim %>" /></div>
+      </div>
+      <div class="filtros-painel__campo">
+        <label for="ordem" class="campo__rotulo">Ordem</label>
+        <select id="ordem" name="ordem" class="seletor">
+          <option value="">Mais recentes primeiro</option>
+          <option value="antigos" <%= filtros.ordem === 'antigos' ? 'selected' : '' %>>Mais antigos primeiro</option>
+        </select>
+      </div>
+      <div class="filtros-painel__acoes">
+        <button class="botao botao--secundario" type="submit" data-aplicar>Aplicar</button>
+        <% if (ativos) { %><a class="botao botao--fantasma" href="/painel/auditoria">Limpar filtros</a><% } %>
+      </div>
   </form>
 
   <p><%= total %> <%= total === 1 ? 'registro encontrado' : 'registros encontrados' %>.</p>

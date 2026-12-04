@@ -8,7 +8,7 @@ function filtrosInvalidos(next) {
 
 export async function listar(req, res, next) {
   if (
-    ['pessoa', 'acao', 'inicio', 'fim', 'pagina'].some(
+    ['pessoa', 'acao', 'inicio', 'fim', 'ordem', 'pagina'].some(
       (chave) => req.query[chave] !== undefined && typeof req.query[chave] !== 'string',
     )
   ) {
@@ -18,6 +18,7 @@ export async function listar(req, res, next) {
   const acao = req.query.acao ?? '';
   const inicio = req.query.inicio ?? '';
   const fim = req.query.fim ?? '';
+  const ordem = req.query.ordem ?? '';
   const paginaSolicitada = /^[1-9]\d*$/.test(req.query.pagina ?? '')
     ? Math.min(Number(req.query.pagina), 100000)
     : 1;
@@ -26,6 +27,7 @@ export async function listar(req, res, next) {
   const dataFim = dataValida(fim);
   if (
     (pessoa && (!/^[1-9]\d*$/.test(pessoa) || Number(pessoa) > 2147483647)) ||
+    (ordem && ordem !== 'antigos') ||
     (inicio && !dataInicio) ||
     (fim && !dataFim) ||
     (dataInicio && dataFim && dataInicio > dataFim)
@@ -40,7 +42,6 @@ export async function listar(req, res, next) {
     onde.criadoEm = {};
     if (dataInicio) onde.criadoEm.gte = dataInicio;
     if (dataFim) {
-      // Até o fim do dia escolhido: limite exclusivo no início do dia seguinte.
       onde.criadoEm.lt = fimDoDia(dataFim);
     }
   }
@@ -51,19 +52,19 @@ export async function listar(req, res, next) {
   ]);
   const paginas = Math.max(1, Math.ceil(total / auditoria.POR_PAGINA));
   const pagina = Math.min(paginaSolicitada, paginas);
-  const registros = await auditoria.listar(onde, pagina);
+  const registros = await auditoria.listar(onde, pagina, ordem || 'recentes');
 
   res.render('painel/auditoria', {
     title: 'Histórico de ações',
     registros,
     pessoas,
-    // Ordenadas pelo rótulo que a equipe lê, não pelo código interno.
     acoes: acoes
       .map(({ acao: codigo }) => codigo)
       .sort((a, b) => fmt.acaoAuditoria(a).localeCompare(fmt.acaoAuditoria(b), 'pt-BR')),
-    filtros: { pessoa, acao, inicio, fim },
+    filtros: { pessoa, acao, inicio, fim, ordem },
     pagina,
     paginas,
     total,
+    scripts: ['/js/filtros-painel.js'],
   });
 }

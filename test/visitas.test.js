@@ -5,6 +5,7 @@ import { createApp } from '../src/app.js';
 import { prisma } from '../src/db/prisma.js';
 import { anoMesBrasilia, inicioDoProximoMes } from '../src/utils/periodo.js';
 import { mockPrisma, restaurarPrisma } from './helpers/mockPrisma.js';
+import { simularPaginas } from './helpers/paginas.js';
 
 const app = createApp();
 const NAVEGADOR = 'Mozilla/5.0 (X11; Linux x86_64) Firefox/130.0';
@@ -12,6 +13,7 @@ let upserts;
 
 beforeEach(() => {
   upserts = [];
+  simularPaginas();
   mockPrisma(prisma.visitaMensal, 'upsert', async (args) => upserts.push(args));
   mockPrisma(prisma.canalDenuncia, 'findMany', async () => []);
   mockPrisma(prisma.categoria, 'findMany', async () => []);
@@ -74,6 +76,7 @@ test('health check e painel não contam', async () => {
 
 test('falha ao gravar a contagem não derruba a página', async () => {
   restaurarPrisma();
+  simularPaginas();
   mockPrisma(prisma.visitaMensal, 'upsert', async () => {
     throw new Error('banco fora do ar');
   });

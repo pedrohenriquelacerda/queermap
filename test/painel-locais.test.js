@@ -44,6 +44,7 @@ beforeEach(async () => {
     locais.find((l) => (where.id ? l.id === where.id : l.slug === where.slug)) ?? null;
   mockPrisma(prisma.categoria, 'findMany', async () => categorias);
   mockPrisma(prisma.caracteristica, 'findMany', async () => caracteristicas);
+  mockPrisma(prisma.corPersonalizada, 'findMany', async () => []);
   mockPrisma(prisma.local, 'findUnique', async ({ where }) => {
     const l = achar(where);
     return l && { ...l, caracteristicas: l.caracteristicasIds.map((id) => ({ id })) };
@@ -186,7 +187,7 @@ test('busca de endereço usa o Nominatim com identificação e trata falhas', as
   const res = await agente.get('/painel/locais/geocodificar?q=Av.%20Ipiranga%206681');
   assert.equal(res.status, 200);
   assert.deepEqual(res.body.resultados, [
-    { lat: -30.05, lng: -51.17, descricao: 'Av. Ipiranga, 6681' },
+    { lat: -30.05, lng: -51.17, descricao: 'Av. Ipiranga, 6681', cidade: '' },
   ]);
   assert.match(chamadas[0].url, /nominatim\.openstreetmap\.org.*countrycodes=br/);
   assert.match(chamadas[0].opcoes.headers['User-Agent'], /MapaSerQueer/);
@@ -198,6 +199,36 @@ test('busca de endereço usa o Nominatim com identificação e trata falhas', as
   mock.method(console, 'error', () => {});
   const falha = await agente.get('/painel/locais/geocodificar?q=Rua%20B');
   assert.equal(falha.status, 502);
+});
+
+test('o pino no mapa traz o endereço do ponto para os campos do formulário', async () => {
+  const agente = await logar(app, 'editor@teste.test');
+  const chamadas = [];
+  mock.method(globalThis, 'fetch', async (url) => {
+    chamadas.push(String(url));
+    return Response.json({
+      address: {
+        road: 'Rua Sinimbu',
+        house_number: '1200',
+        suburb: 'Centro',
+        postcode: '95020-000',
+        city: 'Caxias do Sul',
+        'ISO3166-2-lvl4': 'BR-RS',
+      },
+    });
+  });
+  const res = await agente.get('/painel/locais/endereco?lat=-29.168&lng=-51.179');
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body.endereco, {
+    logradouro: 'Rua Sinimbu',
+    numero: '1200',
+    bairro: 'Centro',
+    cep: '95020-000',
+    cidade: 'Caxias do Sul',
+    uf: 'RS',
+  });
+  assert.match(chamadas[0], /nominatim\.openstreetmap\.org\/reverse\?lat=-29\.168&lon=-51\.179/);
+  assert.equal((await agente.get('/painel/locais/endereco?lat=abc&lng=1')).status, 400);
 });
 
 test('editor não acessa tipos e características; admin sim', async () => {

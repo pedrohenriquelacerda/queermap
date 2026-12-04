@@ -31,8 +31,13 @@ export async function entrar(req, res, next) {
       erroGeral: 'E-mail ou senha incorretos.',
     });
   }
+  if (admin.precisaTrocarSenha && !(admin.senhaProvisoriaAte > new Date())) {
+    return renderizar(res.status(401), {
+      email: dados.email,
+      erroGeral: 'Sua senha provisória expirou. Peça uma nova a uma pessoa administradora.',
+    });
+  }
 
-  // A senha só abre a etapa do código de 2FA; quem entra de fato é o doisFatoresController.
   doisFatores.iniciar(req, res, next, admin, dados.volta);
 }
 

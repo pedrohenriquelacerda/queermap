@@ -42,6 +42,30 @@ export function contarOutrosAdminsAtivos(id) {
   return prisma.admin.count({ where: { papel: 'ADMIN', ativo: true, id: { not: id } } });
 }
 
+// Só contas que nunca fizeram o primeiro acesso podem ser apagadas, para o histórico nunca perder a autoria.
+export async function nuncaUsada(id, db = prisma) {
+  const conta = await db.admin.findUnique({
+    where: { id },
+    select: {
+      precisaTrocarSenha: true,
+      _count: { select: { logs: true, locaisCriados: true, locaisAtualizados: true } },
+    },
+  });
+  return Boolean(conta?.precisaTrocarSenha) && Object.values(conta._count).every((n) => n === 0);
+}
+
+export function excluirSeNuncaUsada(id, registrar) {
+  return prisma.$transaction(
+    async (tx) => {
+      if (!(await nuncaUsada(id, tx))) return false;
+      await tx.admin.delete({ where: { id } });
+      await registrar(tx);
+      return true;
+    },
+    { isolationLevel: 'Serializable' },
+  );
+}
+
 // --- 2FA ---
 
 // Marca o passo do código como usado; falso se ele (ou um mais novo) já foi usado.

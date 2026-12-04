@@ -1,6 +1,4 @@
-// Segunda etapa do login: código de 6 dígitos do aplicativo autenticador (TOTP) ou um código
-// de recuperação. Depois da senha a sessão fica "pendente" (sem adminId): só o código certo
-// a transforma em sessão logada, então ninguém passa só com a senha.
+// Segunda etapa do login: a sessão só vira logada com o código do autenticador ou de recuperação.
 
 import QRCode from 'qrcode';
 import * as adminsService from '../../services/adminsService.js';
@@ -22,7 +20,6 @@ const VALIDADE_PENDENTE_MS = 5 * 60 * 1000;
 const VERIFICAR = '/painel/entrar/2fa';
 const ATIVAR = '/painel/entrar/2fa/ativar';
 
-// Chamado quando a senha está certa. Nova sessão a cada login: impede reaproveitar um cookie anterior.
 export function iniciar(req, res, next, admin, volta) {
   req.session.regenerate((erro) => {
     if (erro) return next(erro);
@@ -37,7 +34,6 @@ export function iniciar(req, res, next, admin, volta) {
   });
 }
 
-// A pessoa que passou da senha, ou null (e já redireciona para o login).
 async function pendente(req, res) {
   const p = req.session.pendente;
   const admin = p && p.ate > Date.now() ? await adminsService.buscarPorId(p.adminId) : null;
@@ -130,7 +126,6 @@ export async function ativar(req, res, next) {
   concluir(req, res, next, admin, { via: 'ativacao', codigos });
 }
 
-// Código certo: sessão nova, agora logada. Na ativação, mostra os códigos de recuperação (só uma vez).
 function concluir(req, res, next, admin, { via, codigos }) {
   const volta = req.session.pendente.volta;
   req.session.regenerate(async (erro) => {

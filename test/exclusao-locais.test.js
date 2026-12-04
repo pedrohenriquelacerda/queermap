@@ -397,6 +397,8 @@ test('consulta de envios exige equipe e preserva nome sem expor contato ou HTML 
   };
   const list = mockPrisma(prisma.envio, 'findMany', async () => [envio]);
   mockPrisma(prisma.envio, 'findUnique', async ({ where }) => (where.id === 5 ? envio : null));
+  mockPrisma(prisma.envio, 'groupBy', async () => []);
+  mockPrisma(prisma.envio, 'findFirst', async () => null);
   for (const path of ['/painel/envios', '/painel/envios/5']) {
     assert.equal((await request(app).get(path)).status, 302);
     for (const email of ['admin@teste.test', 'editor@teste.test']) {

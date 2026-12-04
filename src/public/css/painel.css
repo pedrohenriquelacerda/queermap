@@ -28,15 +28,39 @@
   white-space: nowrap;
 }
 
+/* No celular a barra rola de lado, como os atalhos do mapa, com um degradê indicando que há mais. */
 .nav-painel {
   display: flex;
   gap: var(--esp-1);
+  min-width: 0;
+  max-width: 100%;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
   padding: 0 var(--esp-3);
   border-top: 1px solid var(--cor-borda);
 }
 
+.nav-painel::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 64rem) {
+  .nav-painel:not([data-no-fim]) {
+    mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+  }
+}
+
+.nav-painel[data-arrastando],
+.tabela-rolagem[data-arrastando] {
+  cursor: grabbing;
+  user-select: none;
+}
+
 .nav-painel a {
+  flex: none;
   padding: var(--esp-3);
   color: var(--cor-suave);
   font-size: var(--texto-pequeno);
@@ -92,6 +116,11 @@
 .cabecalho-pagina h1 {
   margin: 0;
   font-size: var(--titulo-2);
+}
+
+.cabecalho-pagina__descricao {
+  margin: var(--esp-2) 0 0;
+  color: var(--cor-suave);
 }
 
 .painel-conteudo .cartao + .cartao,
@@ -211,7 +240,7 @@ a.indicador:hover {
 
 @media (max-width: 40rem) {
   .topo--painel .marca > span:not(.etiqueta) {
-    display: none; /* no celular, só o logo + "Painel" */
+    display: none;
   }
 
   .dados {
@@ -281,6 +310,11 @@ a.indicador:hover {
   gap: var(--esp-2);
 }
 
+.tipo-celula + .campo__ajuda {
+  display: block;
+  padding-left: calc(14px + var(--esp-2));
+}
+
 /* ─── Formulário de local ────────────────────────────────────────────────── */
 
 .form-local {
@@ -347,7 +381,9 @@ fieldset.cartao legend + * {
   gap: var(--esp-2);
 }
 
+/* isolation: as camadas do Leaflet não passam por cima da barra fixa de salvar. */
 .mapa-form {
+  isolation: isolate;
   height: 20rem;
   margin-top: var(--esp-2);
   border: 1px solid var(--cor-borda);
@@ -382,22 +418,6 @@ fieldset.cartao legend + * {
 .resultados-endereco__opcao:hover {
   border-color: var(--cor-primaria);
   background: var(--cor-primaria-clara);
-}
-
-.coordenadas {
-  margin-top: var(--esp-3);
-}
-
-.coordenadas summary {
-  color: var(--cor-suave);
-  font-size: var(--texto-pequeno);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.coordenadas .grade-campos {
-  grid-template-columns: 1fr 1fr;
-  margin-top: var(--esp-2);
 }
 
 .grade-opcoes {
@@ -438,6 +458,17 @@ fieldset.cartao legend + * {
 }
 
 /* ─── Tipos e características (edição na própria tabela) ─────────────────── */
+
+.tabela-rolagem--limitada {
+  max-height: 30rem;
+  overflow-y: auto;
+}
+
+.tabela-rolagem--limitada thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
 
 .tabela--edicao td {
   vertical-align: middle;
@@ -482,8 +513,295 @@ fieldset.cartao legend + * {
 .form-inline__campos {
   display: grid;
   grid-template-columns: 2fr 1fr 1fr;
-  align-items: start; /* campos com texto de ajuda não esticam os vizinhos */
+  align-items: start;
   gap: 0 var(--esp-3);
+}
+
+.escolher-cor {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  min-height: 2.25rem;
+  padding: var(--esp-1) var(--esp-3);
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--raio);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  cursor: pointer;
+}
+
+.escolher-cor:hover {
+  border-color: var(--cor-primaria);
+}
+
+.escolher-cor .bolinha {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.escolher-cor__seta {
+  margin-left: auto;
+  color: var(--cor-suave);
+  font-size: 0.75rem;
+}
+
+.lista-cores {
+  position: fixed;
+  inset: auto;
+  max-height: min(20rem, calc(100vh - 2rem));
+  margin: 0;
+  padding: var(--esp-1) 0;
+  overflow-y: auto;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--raio);
+  background: var(--cor-superficie);
+  box-shadow: var(--sombra-forte);
+}
+
+.lista-cores__acao,
+.lista-cores__item {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  width: 100%;
+  padding: var(--esp-2) var(--esp-3);
+  border: 0;
+  background: none;
+  color: var(--cor-texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lista-cores__acao {
+  color: var(--cor-primaria);
+  font-weight: 700;
+}
+
+.lista-cores__acao:hover,
+.lista-cores__acao:focus-visible,
+.lista-cores__item:hover,
+.lista-cores__item:focus-visible {
+  outline: none;
+  background: var(--cor-primaria-clara);
+}
+
+.lista-cores__item[aria-selected='true'] {
+  font-weight: 700;
+}
+
+.lista-cores__item[aria-selected='true']::after {
+  content: '✓';
+  margin-left: auto;
+  color: var(--cor-primaria);
+}
+
+.lista-cores__separador {
+  margin: var(--esp-1) 0;
+  border: 0;
+  border-top: 1px solid var(--cor-borda);
+}
+
+.lista-cores__grupo {
+  padding: var(--esp-2) var(--esp-3) var(--esp-1);
+  color: var(--cor-suave);
+  font-size: var(--texto-pequeno);
+  font-weight: 700;
+}
+
+.cores-salvas {
+  max-height: 10rem;
+  overflow-y: auto;
+  margin: var(--esp-2) 0 0;
+  padding: 0;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio);
+  list-style: none;
+}
+
+.cores-salvas:empty {
+  display: none;
+}
+
+.cores-salvas li {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-1) var(--esp-2) var(--esp-1) var(--esp-3);
+}
+
+.cores-salvas li + li {
+  border-top: 1px solid var(--cor-borda);
+}
+
+.cores-salvas__nome {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cores-salvas__remover {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-left: auto;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--cor-suave);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.cores-salvas__remover:hover {
+  background: var(--cor-erro-fundo);
+  color: var(--cor-erro);
+}
+
+.dialogo-cor .dialogo-cor__cabecalho {
+  margin: 0;
+  font-size: var(--titulo-3);
+}
+
+.dialogo-cor form[data-nova-cor] {
+  margin-top: var(--esp-5);
+  padding-top: var(--esp-4);
+  border-top: 1px solid var(--cor-borda);
+}
+
+/* Pop-up centralizado; o padding fica no conteúdo para o clique no <dialog> ser sempre fora. */
+.dialogo-cor {
+  position: fixed;
+  inset: 0;
+  width: min(34rem, calc(100vw - 2 * var(--esp-4)));
+  max-height: calc(100dvh - 2 * var(--esp-5));
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 0;
+  border-radius: var(--raio-grande);
+  box-shadow: var(--sombra-forte);
+}
+
+.dialogo-cor::backdrop {
+  background: rgb(31 29 36 / 45%);
+}
+
+.dialogo-cor__conteudo {
+  padding: var(--esp-5);
+}
+
+.dialogo-cor h3 {
+  margin: 0;
+  font-size: var(--texto-grande);
+}
+
+.dialogo-cor__grupo + form {
+  margin-top: var(--esp-2);
+}
+
+.dialogo-cor .dialogo-cor__titulo {
+  margin-bottom: var(--esp-3);
+}
+
+.dialogo-cor__colunas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--esp-4);
+}
+
+@media (max-width: 30rem) {
+  .dialogo-cor__colunas {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Roda de cores: o input nativo cobre a roda, invisível, e abre o seletor completo. */
+.espectro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--esp-2);
+  margin-top: var(--esp-2);
+  cursor: pointer;
+}
+
+.espectro__roda {
+  position: relative;
+  width: 7.5rem;
+  height: 7.5rem;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #fff 0%, transparent 70%),
+    conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  box-shadow: 0 0 0 1px var(--cor-borda-forte);
+}
+
+.espectro input[type='color'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.espectro__roda:focus-within {
+  outline: 3px solid var(--cor-foco);
+  outline-offset: 3px;
+}
+
+.espectro__roda:hover {
+  box-shadow: 0 0 0 3px var(--cor-texto);
+}
+
+.espectro__texto {
+  color: var(--cor-suave);
+  font-size: var(--texto-pequeno);
+  text-align: center;
+}
+
+.nome-cor {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.dialogo-cor__previa {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 50%;
+}
+
+.dialogo-cor__grupo {
+  margin: 0 0 var(--esp-4);
+  padding: 0;
+  border: 0;
+}
+
+.amostras-cor {
+  display: grid;
+  grid-template-columns: repeat(6, 1.75rem);
+  gap: var(--esp-2);
+  margin-top: var(--esp-2);
+}
+
+.amostra-cor {
+  aspect-ratio: 1;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--cor-borda-forte);
+  cursor: pointer;
+}
+
+.amostra-cor:hover,
+.amostra-cor[aria-pressed='true'] {
+  box-shadow: 0 0 0 3px var(--cor-texto);
 }
 
 /* Formulários com só dois campos (ex.: nova característica) */
@@ -513,20 +831,306 @@ fieldset.cartao legend + * {
   }
 }
 
-/* Caixa de entrada */
-.filtros-envios {
+/* Botões de salvar separados dos campos acima. */
+.acoes--rodape {
+  margin-top: var(--esp-5);
+  padding-top: var(--esp-4);
+  border-top: 1px solid var(--cor-borda);
+}
+
+.texto-pagina {
+  line-height: 1.6;
+}
+
+.ajuda-formato summary {
+  min-height: 2.75rem;
+  align-content: center;
+  color: var(--cor-primaria);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ajuda-formato ul {
+  margin: var(--esp-2) 0 0;
+  color: var(--cor-suave);
+  font-size: var(--texto-pequeno);
+}
+
+/* Busca ou seletor à esquerda e o botão de criar na ponta direita. */
+.barra-registro {
   display: flex;
-  align-items: end;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--esp-3);
   margin-bottom: var(--esp-4);
 }
-.filtros-envios .campo {
-  flex: 1 1 12rem;
+.barra-registro__seletor {
+  display: flex;
+  flex: 1 1 16rem;
+  gap: var(--esp-2);
+  max-width: 28rem;
+}
+.barra-registro__seletor .seletor {
+  flex: 1;
+  min-width: 0;
+}
+
+.barra-registro > .botao {
+  margin-left: auto;
+}
+
+.barra-registro .busca-painel {
+  flex: 1 1 18rem;
   margin-bottom: 0;
 }
+
+/* Filtros sempre à vista, numa linha acima da tabela (histórico de ações). */
+.filtros-linha {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  align-items: end;
+  gap: var(--esp-3);
+  margin-bottom: var(--esp-4);
+}
+
+.filtros-linha .filtros-painel__datas {
+  grid-column: span 2;
+}
+
+@media (max-width: 40rem) {
+  .filtros-linha .filtros-painel__datas {
+    grid-column: auto;
+  }
+}
+
+/* Caixa de entrada: tipo e ordem à vista, o resto atrás do botão "Filtros". */
+.filtros-envios {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--esp-3);
+  margin-bottom: var(--esp-4);
+}
+
+.filtros-envios > .filtros-painel__campo {
+  flex: 0 1 15rem;
+}
+
+.filtros-envios .filtros-painel {
+  margin-bottom: 0;
+}
+
+.filtros-envios .filtros-painel__painel {
+  width: max-content;
+}
+
+/* Botão "Filtros" que abre o painel de filtros (caixa de entrada). */
+.filtros-painel {
+  position: relative;
+  margin-bottom: var(--esp-4);
+}
+.filtros-painel > summary {
+  list-style: none;
+}
+.filtros-painel > summary::-webkit-details-marker {
+  display: none;
+}
+.filtros-painel > summary::after {
+  content: '▾';
+  font-size: 0.8em;
+}
+.filtros-painel[open] > summary::after {
+  content: '▴';
+}
+.filtros-painel__painel {
+  position: absolute;
+  top: calc(100% + var(--esp-2));
+  left: 0;
+  z-index: 10;
+  display: grid;
+  gap: var(--esp-3);
+  width: min(24rem, calc(100vw - 2 * var(--esp-4)));
+  padding: var(--esp-4);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-grande);
+  background: var(--cor-superficie);
+  box-shadow: var(--sombra-forte);
+}
+.filtros-painel__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+}
+.filtros-painel__acoes:not(:has(:not([hidden]))) {
+  display: none;
+}
+.filtros-painel__campo {
+  display: grid;
+  gap: var(--esp-1);
+  min-width: 0;
+}
+.filtros-painel__campo .seletor,
+.filtros-painel__campo input {
+  width: 100%;
+  min-width: 0;
+}
+.filtros-painel__campo input {
+  min-height: 2.75rem;
+  padding: var(--esp-2) var(--esp-3);
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--raio);
+  background: var(--cor-superficie);
+}
+.filtros-painel__datas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--esp-2);
+}
+.filtros-painel__opcao {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  min-height: 2.75rem;
+  font-size: var(--texto-pequeno);
+  font-weight: 700;
+  cursor: pointer;
+}
+.filtros-painel__opcao input {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--cor-primaria);
+}
+/* Botão de sinalizar ao lado do título do envio: cinza desligado, vermelho ligado. */
+.titulo-envio {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+}
+
+.titulo-envio form {
+  margin: 0;
+}
+
+.botao-sinalizar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 50%;
+  background: var(--cor-superficie);
+  color: var(--cor-suave);
+  font-size: 1.25rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.botao-sinalizar:hover {
+  border-color: var(--cor-erro);
+  color: var(--cor-erro);
+}
+
+.botao-sinalizar[aria-pressed='true'] {
+  border-color: var(--cor-erro);
+  background: var(--cor-erro);
+  color: #fff;
+}
+
+.tabela-envios .celula-avisos {
+  text-align: center;
+}
+
+/* "!" de envio sinalizado na lista, com o motivo no title. */
+.sinal-envio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--cor-erro);
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: help;
+}
+
+/* Caixa de entrada */
+.abas__n--alerta {
+  background: var(--cor-logo-forte);
+  color: #fff;
+}
+.tabela-envios tbody tr {
+  position: relative;
+}
+
+.envio-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.tabela-envios tbody tr:hover {
+  cursor: pointer;
+}
+.envio-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  color: var(--cor-texto);
+  font-weight: 400;
+  text-decoration: none;
+}
+.envio-link:hover {
+  color: var(--cor-primaria);
+  text-decoration: underline;
+}
+.envio-nao-lido .envio-link {
+  font-weight: 700;
+}
+.ponto-nao-lido {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--cor-logo-forte);
+}
+.envio-id {
+  display: block;
+  color: var(--cor-suave);
+  font-size: 0.8125rem;
+}
+.celula-data {
+  white-space: nowrap;
+}
+.tabela-envios .etiqueta + .sinal-envio,
+.tabela-envios .etiqueta + .etiqueta {
+  margin-left: var(--esp-1);
+}
 .envio-sinalizado {
-  background: var(--cor-primaria-clara);
+  background: var(--cor-erro-fundo);
+}
+.navegacao-envio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-2);
+  margin-bottom: var(--esp-4);
+}
+.navegacao-envio__setas {
+  display: flex;
+  gap: var(--esp-2);
+}
+.outra-situacao summary {
+  color: var(--cor-suave);
+  font-size: var(--texto-pequeno);
+  font-weight: 700;
+  cursor: pointer;
+}
+.outra-situacao[open] summary {
+  margin-bottom: var(--esp-3);
 }
 .texto-envio {
   white-space: pre-wrap;
@@ -628,9 +1232,131 @@ fieldset.cartao legend + * {
   list-style: none;
 }
 
-/* Barras de proporção das métricas */
-.tabela progress {
+/* Dashboard do início (só administração) */
+.painel-metricas {
+  margin-top: var(--esp-6);
+}
+
+.dashboard {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--esp-4);
+  margin-bottom: var(--esp-4);
+}
+
+.painel-conteudo .dashboard > .dashboard__bloco {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  margin: 0;
+}
+
+.dashboard__bloco h3,
+.dashboard__bloco p {
+  margin: 0;
+}
+
+.dashboard__resumo {
+  color: var(--cor-suave);
+}
+
+.dashboard__resumo strong {
+  color: var(--cor-primaria);
+  font-size: var(--titulo-2);
+}
+
+.grafico-colunas {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  align-items: end;
+  gap: var(--esp-1);
+  height: 12rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.grafico-colunas__item {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--esp-1);
+  height: 100%;
+}
+
+.grafico-colunas__barra {
   width: 100%;
-  min-width: 6rem;
-  accent-color: var(--cor-primaria);
+  height: var(--proporcao);
+  min-height: 2px;
+  background: var(--cor-primaria);
+}
+
+.grafico-colunas__valor,
+.grafico-colunas__rotulo {
+  color: var(--cor-suave);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.grafico-barras {
+  display: grid;
+  gap: var(--esp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.grafico-barras__item {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr) 2.5rem;
+  align-items: center;
+  gap: var(--esp-3);
+}
+
+.grafico-barras__rotulo {
+  color: var(--cor-texto);
+  font-size: var(--texto-pequeno);
+  font-weight: 700;
+}
+
+.grafico-barras__trilho {
+  height: 1rem;
+  background: var(--cor-fundo);
+}
+
+.grafico-barras__barra {
+  display: block;
+  width: var(--proporcao);
+  height: 100%;
+  background: var(--cor-logo-forte);
+}
+
+.grafico-barras__valor {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.grafico-barras__detalhe {
+  grid-column: 1 / -1;
+  margin-top: calc(-1 * var(--esp-2));
+  color: var(--cor-suave);
+  font-size: var(--texto-pequeno);
+}
+
+.filtros-linha__ajuda {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+@media (max-width: 30rem) {
+  .grafico-barras__item {
+    grid-template-columns: minmax(0, 1fr) 2.5rem;
+  }
+
+  .grafico-barras__trilho {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
 }

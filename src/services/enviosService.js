@@ -1,10 +1,12 @@
 import { prisma } from '../db/prisma.js';
 import { gerarCodigo, hashCodigo, mesmoHash } from '../utils/hash.js';
 
-export const LIMITE_ENVIOS = 5; // por e-mail...
-export const JANELA_DIAS = 30; // ...a cada 30 dias
+export const LIMITE_ENVIOS = 5;
+export const JANELA_DIAS = 30;
 export const VALIDADE_CODIGO_MIN = 15;
 export const MAX_TENTATIVAS = 5;
+// Teto de e-mails de código por dia no site todo, abaixo da cota diária do serviço de e-mail.
+export const LIMITE_CODIGOS_DIA = 200;
 
 const diasAtras = (dias) => new Date(Date.now() - dias * 24 * 60 * 60 * 1000);
 
@@ -15,7 +17,17 @@ export async function atingiuLimite(emailHash) {
   return recentes >= LIMITE_ENVIOS;
 }
 
-// Cria o código de confirmação. Só o hash do código fica salvo.
+// Conta mais um e-mail de código no dia; falso quando o teto do dia já foi atingido.
+export async function reservarEmailDeCodigo(agora = new Date()) {
+  const dia = inicioDoDia(agora);
+  const { total } = await prisma.contadorDiario.upsert({
+    where: { chave_dia: { chave: 'email-codigo', dia } },
+    create: { chave: 'email-codigo', dia, total: 1 },
+    update: { total: { increment: 1 } },
+  });
+  return total <= LIMITE_CODIGOS_DIA;
+}
+
 export async function criarVerificacao(emailHash) {
   const codigo = gerarCodigo();
   const verificacao = await prisma.verificacaoEmail.create({
@@ -28,7 +40,6 @@ export async function criarVerificacao(emailHash) {
   return { verificacaoId: verificacao.id, codigo };
 }
 
-// Retorna null se o código confere; senão, o motivo do erro.
 export async function conferirCodigo(verificacaoId, emailHash, codigo) {
   const v = await prisma.verificacaoEmail.findUnique({ where: { id: verificacaoId } });
   if (!v || v.emailHash !== emailHash || v.usadoEm) return 'invalido';
@@ -36,7 +47,6 @@ export async function conferirCodigo(verificacaoId, emailHash, codigo) {
   if (v.tentativas >= MAX_TENTATIVAS) return 'tentativas';
 
   if (!mesmoHash(v.codigoHash, hashCodigo(emailHash, codigo))) {
-    // O incremento é feito no banco (atômico); usamos o valor que ele devolve.
     const { tentativas } = await prisma.verificacaoEmail.update({
       where: { id: v.id },
       data: { tentativas: { increment: 1 } },
@@ -48,12 +58,10 @@ export async function conferirCodigo(verificacaoId, emailHash, codigo) {
   return null;
 }
 
-// Meia-noite (UTC) do dia: o registro do limite guarda só a data, nunca o horário do envio.
 const inicioDoDia = (data = new Date()) =>
   new Date(Date.UTC(data.getUTCFullYear(), data.getUTCMonth(), data.getUTCDate()));
 
-// Grava o envio e conta mais um para o limite. O registro do limite tem id aleatório e só a data
-// (sem horário), para não dar para casar um envio com o hash de e-mail de quem o mandou.
+// Grava o envio e o registro do limite, que tem id aleatório e só a data para não identificar quem enviou.
 export function registrar(dados, emailHash) {
   return prisma.$transaction([
     prisma.envio.create({ data: dados }),

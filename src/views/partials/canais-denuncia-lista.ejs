@@ -1,8 +1,9 @@
-<%# comTitulo: false quando quem inclui já tem o próprio título (ex.: pop-up do formulário). %>
-<% if (locals.comTitulo !== false) { %><h2>Canais oficiais de denúncia</h2><% } %>
-<% if (canais.length > 0) { %>
+<%# Canais de uma seção (grupo, padrão DENUNCIA); comTitulo: false quando quem inclui já tem título. %>
+<% const grupo = locals.grupo ?? 'DENUNCIA'; const lista = canais.filter((c) => (c.grupo ?? 'DENUNCIA') === grupo); %>
+<% if (locals.comTitulo !== false) { %><h2><%= grupo === 'DENUNCIA' ? 'Canais oficiais de denúncia' : 'Apoio emocional' %></h2><% } %>
+<% if (lista.length > 0) { %>
 <ul class="contatos">
-  <% for (const canal of canais) { const telefone = fmt.linkTelefone(canal.telefone); const link = fmt.urlSegura(canal.link); %>
+  <% for (const canal of lista) { const telefone = fmt.linkTelefone(canal.telefone); const link = fmt.urlSegura(canal.link); %>
   <li class="cartao">
     <h3><%= canal.nome %></h3>
     <p><%= canal.descricao %></p>

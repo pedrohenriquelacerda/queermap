@@ -9,9 +9,6 @@ export function iniciarSessaoAdmin(req, admin) {
   req.session.loginEm ??= Date.now();
 }
 
-// Carrega a pessoa logada (se houver) em req.admin e res.locals.admin.
-// Encerra a sessão do painel na hora se a conta foi desativada ou removida, se a senha
-// mudou depois do login (outra sessão trocou ou um admin redefiniu) ou se passou de 8 h.
 export async function carregarAdmin(req, res, next) {
   const id = req.session.adminId;
   if (!id) return next();
@@ -38,7 +35,6 @@ export function exigirLogin(req, res, next) {
   if (!req.admin) {
     return res.redirect(`/painel/entrar?volta=${encodeURIComponent(req.originalUrl)}`);
   }
-  // Senha provisória: só libera a tela de troca de senha (e sair).
   if (req.admin.precisaTrocarSenha && !['/conta', '/sair'].includes(req.path)) {
     return res.redirect('/painel/conta');
   }
@@ -52,7 +48,6 @@ export function exigirPapelAdmin(req, res, next) {
   next(erro);
 }
 
-// Evita redirecionar para outro site depois do login (open redirect).
 export function destinoSeguro(volta) {
   return typeof volta === 'string' && volta.startsWith('/painel') && !volta.startsWith('//')
     ? volta

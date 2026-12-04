@@ -15,7 +15,6 @@
 <main id="conteudo" class="painel-conteudo">
   <div class="cabecalho-pagina">
     <h1>Locais</h1>
-    <a class="botao" href="/painel/locais/novo">Novo local</a>
   </div>
 
   <nav class="abas" aria-label="Situação">
@@ -26,12 +25,15 @@
     <% } %>
   </nav>
 
-  <form class="busca-painel" method="get" role="search">
-    <input type="hidden" name="situacao" value="<%= filtro %>" />
-    <label class="visualmente-oculto" for="q">Buscar por nome ou bairro</label>
-    <input type="search" id="q" name="q" value="<%= busca %>" placeholder="Buscar por nome ou bairro" />
-    <button type="submit" class="botao botao--secundario">Buscar</button>
-  </form>
+  <div class="barra-registro">
+    <form class="busca-painel" method="get" role="search">
+      <input type="hidden" name="situacao" value="<%= filtro %>" />
+      <label class="visualmente-oculto" for="q">Buscar por nome ou bairro</label>
+      <input type="search" id="q" name="q" value="<%= busca %>" placeholder="Buscar por nome ou bairro" />
+      <button type="submit" class="botao botao--secundario">Buscar</button>
+    </form>
+    <a class="botao" href="/painel/locais/novo">Novo local</a>
+  </div>
 
   <% if (locais.length === 0) { %>
   <div class="cartao estado-vazio">

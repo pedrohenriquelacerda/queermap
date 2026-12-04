@@ -6,6 +6,14 @@
   </div>
 
   <ul class="indicadores">
+    <% if (metricas) { %>
+    <li>
+      <div class="cartao indicador">
+        <span class="indicador__numero"><%= metricas.mesAtual.total %></span>
+        <span class="indicador__rotulo"><%= metricas.mesAtual.total === 1 ? 'visitante' : 'visitantes' %> em <%= metricas.mesAtual.nome %></span>
+      </div>
+    </li>
+    <% } %>
     <li>
       <a class="cartao indicador" href="/painel/envios?status=NOVO">
         <span class="indicador__numero"><%= enviosNovos %></span>
@@ -25,5 +33,67 @@
       </a>
     </li>
   </ul>
+
+  <% if (metricas) { const f = metricas.filtros; %>
+  <section class="painel-metricas" aria-labelledby="titulo-metricas">
+    <h2 id="titulo-metricas">Métricas</h2>
+
+    <form class="filtros-linha" method="get" action="/painel" role="search" data-envio-automatico>
+      <div class="filtros-painel__campo">
+        <label for="ano" class="campo__rotulo">Ano</label>
+        <select id="ano" name="ano" class="seletor" <%= metricas.porDatas ? 'disabled' : '' %>>
+          <% for (const a of metricas.anos) { %>
+          <option value="<%= a %>" <%= a === metricas.ano ? 'selected' : '' %>><%= a %></option>
+          <% } %>
+        </select>
+      </div>
+      <div class="filtros-painel__datas">
+        <div class="filtros-painel__campo"><label for="inicio" class="campo__rotulo">De</label><input type="date" id="inicio" name="inicio" value="<%= f.inicio %>" /></div>
+        <div class="filtros-painel__campo"><label for="fim" class="campo__rotulo">Até</label><input type="date" id="fim" name="fim" value="<%= f.fim %>" /></div>
+      </div>
+      <div class="filtros-painel__acoes">
+        <button class="botao botao--secundario" type="submit" data-aplicar>Aplicar</button>
+        <% if (metricas.filtrado) { %><a class="botao botao--fantasma" href="/painel">Limpar filtros</a><% } %>
+      </div>
+      <p class="campo__ajuda filtros-linha__ajuda">
+        <%= metricas.porDatas ? 'Mostrando o período escolhido. Limpe as datas para voltar a ver o ano inteiro.' : 'Mostrando o ano inteiro. Escolha datas para ver só um período.' %>
+      </p>
+    </form>
+
+    <div class="dashboard">
+      <section class="cartao dashboard__bloco" aria-labelledby="titulo-visitantes">
+        <h3 id="titulo-visitantes">Visitantes por mês</h3>
+        <p class="dashboard__resumo"><strong><%= metricas.visitasTotal %></strong> <%= metricas.periodo %></p>
+        <ol class="grafico-colunas">
+          <% for (const m of metricas.visitasPorMes) { %>
+          <li class="grafico-colunas__item" aria-label="<%= m.nomeExtenso %>: <%= m.total %>">
+            <span class="grafico-colunas__valor" aria-hidden="true"><%= m.total %></span>
+            <span class="grafico-colunas__barra" style="--proporcao: <%= m.proporcao %>%" aria-hidden="true"></span>
+            <span class="grafico-colunas__rotulo" aria-hidden="true"><%= m.nome %></span>
+          </li>
+          <% } %>
+        </ol>
+        <p class="campo__ajuda">
+          Cada navegador conta uma vez por mês, no primeiro acesso, e o mês conta inteiro mesmo quando o período começa ou termina no meio dele. Nada que identifique a pessoa é guardado.
+        </p>
+      </section>
+
+      <section class="cartao dashboard__bloco" aria-labelledby="titulo-envios">
+        <h3 id="titulo-envios">Envios por tipo</h3>
+        <p class="dashboard__resumo"><strong><%= metricas.enviosTotal %></strong> <%= metricas.periodo %></p>
+        <ul class="grafico-barras">
+          <% for (const e of metricas.envios) { %>
+          <li class="grafico-barras__item">
+            <a class="grafico-barras__rotulo" href="/painel/envios?tipo=<%= e.tipo %>"><%= e.rotulo %></a>
+            <span class="grafico-barras__trilho" aria-hidden="true"><span class="grafico-barras__barra" style="--proporcao: <%= e.proporcao %>%"></span></span>
+            <strong class="grafico-barras__valor"><%= e.total %></strong>
+            <% if (e.detalhe) { %><span class="grafico-barras__detalhe"><%= e.detalhe %></span><% } %>
+          </li>
+          <% } %>
+        </ul>
+      </section>
+    </div>
+  </section>
+  <% } %>
 </main>
 <%- include('../partials/foot') %>

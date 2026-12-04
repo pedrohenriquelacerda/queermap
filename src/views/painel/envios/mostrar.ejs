@@ -1,9 +1,29 @@
 <%- include('../../partials/head') %>
 <main id="conteudo" class="painel-conteudo">
-  <p><a class="voltar" href="/painel/envios"><span aria-hidden="true">←</span> Voltar para Envios</a></p>
-  <div class="cabecalho-pagina"><h1><%= tipos[envio.tipo] %> #<%= envio.id %></h1><span class="etiqueta etiqueta--neutra"><%= situacoes[envio.status] %></span></div>
-  <% if (envio.sinalizado) { %>
-  <div class="alerta alerta--aviso"><p><strong>Sinalizado pelo filtro automático.</strong> <%= envio.motivoFiltro || 'Revisar conteúdo.' %></p></div>
+  <nav class="navegacao-envio" aria-label="Navegação entre envios">
+    <a class="voltar" href="/painel/envios<%= detalhe %>"><span aria-hidden="true">←</span> Voltar para a lista</a>
+    <span class="navegacao-envio__setas">
+      <% if (vizinhos.anterior) { %>
+      <a class="botao botao--secundario" href="/painel/envios/<%= vizinhos.anterior %><%= navegar %>" rel="prev"><span aria-hidden="true">←</span> Mais recente</a>
+      <% } %>
+      <% if (vizinhos.proximo) { %>
+      <a class="botao botao--secundario" href="/painel/envios/<%= vizinhos.proximo %><%= navegar %>" rel="next">Mais antigo <span aria-hidden="true">→</span></a>
+      <% } %>
+    </span>
+  </nav>
+  <div class="cabecalho-pagina">
+    <div class="titulo-envio">
+      <h1><%= tipos[envio.tipo] %> #<%= envio.id %></h1>
+      <% const rotuloSinal = envio.sinalizado ? 'Remover sinalização' : 'Sinalizar para revisão'; %>
+      <form method="post" action="/painel/envios/<%= envio.id %>/sinalizar<%= detalhe %>">
+        <input type="hidden" name="sinalizado" value="<%= envio.sinalizado ? 'false' : 'true' %>" />
+        <button class="botao-sinalizar" type="submit" aria-pressed="<%= envio.sinalizado ? 'true' : 'false' %>" aria-label="<%= rotuloSinal %>" title="<%= rotuloSinal %>">!</button>
+      </form>
+    </div>
+    <span class="etiqueta etiqueta--<%= cores[envio.status] %> etiqueta--grande"><%= situacoes[envio.status] %></span>
+  </div>
+  <% if (envio.motivoFiltro) { %>
+  <div class="alerta alerta--aviso"><p><strong>Atenção, segundo o filtro automático:</strong> <%= envio.motivoFiltro %>.</p></div>
   <% } %>
   <div class="form-local">
     <div>
@@ -15,7 +35,11 @@
           <dt>Primeira leitura</dt><dd><%= fmt.data(envio.lidoEm) %></dd>
           <% if (envio.resolvidoEm) { %><dt>Resolvido em</dt><dd><%= fmt.data(envio.resolvidoEm) %></dd><% } %>
           <% if (envio.tipo === 'SUGESTAO_LOCAL') { %>
-          <dt>Tipo de serviço</dt><dd><%= envio.categoriaSugerida?.nome || 'Não informado' %></dd>
+          <dt>Tipo de serviço</dt>
+          <dd>
+            <% if (envio.categoriaSugerida) { %><%= envio.categoriaSugerida.nome %>
+            <% } else { %>Outro<%= envio.categoriaSugeridaOutra ? `: “${envio.categoriaSugeridaOutra}”` : '' %><% } %>
+          </dd>
           <dt>Endereço sugerido</dt><dd><%= envio.enderecoLocalSugerido %></dd>
           <dt>Contato do local</dt><dd><%= envio.contatoLocalSugerido %></dd>
           <% } %>
@@ -25,7 +49,7 @@
         <h3>Contato solicitado</h3><p class="texto-envio"><%= envio.emailContato %></p>
         <% } %>
       </section>
-      <form method="post" action="/painel/envios/<%= envio.id %>/notas" class="cartao">
+      <form method="post" action="/painel/envios/<%= envio.id %>/notas<%= detalhe %>" class="cartao">
         <h2>Anotações internas</h2>
         <input type="hidden" name="versaoNotas" value="<%= envio.versaoNotas %>" />
         <% if (locals.conflitoNotas) { %>
@@ -41,18 +65,29 @@
       </form>
     </div>
     <aside class="form-local__lateral">
-      <form class="cartao" method="post" action="/painel/envios/<%= envio.id %>/situacao">
-        <h2>Situação</h2>
-        <input type="hidden" name="versaoSituacao" value="<%= envio.versaoSituacao %>" />
+      <section class="cartao">
+        <h2>Próximo passo</h2>
         <% if (locals.conflitoSituacao) { %>
         <div class="alerta alerta--aviso" role="alert">
           <p><strong>A situação não foi salva.</strong> <%= conflitoSituacao %></p>
           <p>Situação atual: <strong><%= situacoes[envio.status] %></strong>. Sua escolha foi preservada abaixo para revisão.</p>
         </div>
         <% } %>
-        <%- include('../../partials/campo', { nome: 'status', rotulo: 'Situação do envio', tipo: 'select', valor: locals.situacaoDigitada ?? envio.status, opcoes: Object.entries(situacoes).map(([valor, texto]) => ({ valor, texto })) }) %>
-        <button class="botao" type="submit">Salvar situação</button>
-      </form>
+        <form class="pilha-acoes" method="post" action="/painel/envios/<%= envio.id %>/situacao<%= detalhe %>">
+          <input type="hidden" name="versaoSituacao" value="<%= envio.versaoSituacao %>" />
+          <% acoes.forEach((a, i) => { %>
+          <button class="botao <%= i ? 'botao--secundario' : '' %>" type="submit" name="status" value="<%= a.status %>"><%= a.texto %></button>
+          <% }) %>
+        </form>
+        <details class="outra-situacao" <%= locals.conflitoSituacao ? 'open' : '' %>>
+          <summary>Escolher outra situação</summary>
+          <form method="post" action="/painel/envios/<%= envio.id %>/situacao<%= detalhe %>">
+            <input type="hidden" name="versaoSituacao" value="<%= envio.versaoSituacao %>" />
+            <%- include('../../partials/campo', { nome: 'status', rotulo: 'Situação do envio', tipo: 'select', valor: locals.situacaoDigitada ?? envio.status, opcoes: Object.entries(situacoes).map(([valor, texto]) => ({ valor, texto })) }) %>
+            <button class="botao botao--secundario" type="submit">Salvar situação</button>
+          </form>
+        </details>
+      </section>
       <% if (envio.tipo === 'SUGESTAO_LOCAL') { %>
       <section class="cartao"><h2>Novo local</h2><p class="campo__ajuda">Revise os dados sugeridos e salve como rascunho antes de publicar.</p><a class="botao botao--secundario" href="/painel/locais/novo?envio=<%= envio.id %>">Criar local a partir desta sugestão</a></section>
       <% } %>

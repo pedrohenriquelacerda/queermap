@@ -1,5 +1,4 @@
-// Painel · posicionar o local no mapa (busca de endereço + pino arrastável).
-// Sem JavaScript, os campos de latitude/longitude continuam editáveis à mão.
+// Posiciona o local no mapa com busca de endereço e pino arrastável.
 
 import { adicionarMapaBase } from './mapa-base.js';
 
@@ -20,7 +19,7 @@ if (elementoMapa) {
   };
 
   const inicial = posicaoInicial();
-  const mapa = L.map(elementoMapa, { scrollWheelZoom: false, maxZoom: 19 }).setView(
+  const mapa = L.map(elementoMapa, { maxZoom: 19 }).setView(
     inicial ?? PORTO_ALEGRE,
     inicial ? 17 : 12,
   );
@@ -39,23 +38,39 @@ if (elementoMapa) {
   });
   if (inicial) pino.addTo(mapa);
 
-  const posicionar = (latlng, { centralizar = false } = {}) => {
+  const posicionar = (latlng, { centralizar = false, preencher = false } = {}) => {
     pino.setLatLng(latlng);
     if (!mapa.hasLayer(pino)) pino.addTo(mapa);
     lat.value = latlng.lat.toFixed(6);
     lng.value = latlng.lng.toFixed(6);
     if (centralizar) mapa.setView(latlng, 17, { animate: false });
+    if (preencher) preencherEndereco(latlng);
   };
 
-  pino.on('dragend', () => posicionar(pino.getLatLng()));
-  mapa.on('click', (e) => posicionar(e.latlng));
+  pino.on('dragend', () => posicionar(pino.getLatLng(), { preencher: true }));
+  mapa.on('click', (e) => posicionar(e.latlng, { preencher: true }));
 
-  // Edição manual das coordenadas move o pino.
-  for (const campo of [lat, lng]) {
-    campo.addEventListener('change', () => {
-      const p = posicaoInicial();
-      if (p) posicionar(L.latLng(p), { centralizar: true });
-    });
+  // O último pedido vence, para cliques seguidos não trazerem um endereço antigo.
+  let pedidoEndereco = 0;
+  async function preencherEndereco(latlng) {
+    const pedido = ++pedidoEndereco;
+    mostrar('Buscando o endereço deste ponto…');
+    try {
+      const resposta = await fetch(
+        `/painel/locais/endereco?lat=${latlng.lat.toFixed(6)}&lng=${latlng.lng.toFixed(6)}`,
+        { headers: { Accept: 'application/json' } },
+      );
+      const dados = await resposta.json();
+      if (pedido !== pedidoEndereco) return;
+      if (!resposta.ok) return mostrar(dados.erro ?? 'Não foi possível descobrir o endereço.');
+      if (!dados.endereco) return mostrar('Não há endereço neste ponto. Preencha à mão.');
+      for (const [nome, valor] of Object.entries(dados.endereco)) {
+        if (valor && form.elements[nome]) form.elements[nome].value = valor;
+      }
+      mostrar('Endereço preenchido a partir do pino. Confira os campos.');
+    } catch {
+      if (pedido === pedidoEndereco) mostrar('Não foi possível descobrir o endereço agora.');
+    }
   }
 
   new ResizeObserver(() => mapa.invalidateSize()).observe(elementoMapa);

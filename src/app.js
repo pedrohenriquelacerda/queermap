@@ -23,9 +23,7 @@ const fontesDir = path.join(
   'files',
 );
 
-// Mapa base: tiles vetoriais do OpenFreeMap (sem ícones de comércio, sem chave de API),
-// desenhados pelo MapLibre. Os tiles raster do OpenStreetMap ficam como reserva, para
-// navegadores sem WebGL.
+// Mapa base do OpenFreeMap, com os tiles raster do OpenStreetMap de reserva para quem não tem WebGL.
 const OPENFREEMAP = 'https://tiles.openfreemap.org';
 const OSM_TILES = 'https://tile.openstreetmap.org';
 const TURNSTILE = 'https://challenges.cloudflare.com';
@@ -52,7 +50,6 @@ export function createApp({ sessionStore } = {}) {
       contentSecurityPolicy: {
         directives: {
           'img-src': ["'self'", 'data:', 'blob:', OSM_TILES],
-          // Cloudflare Turnstile (anti-robô do formulário de envio)
           'script-src': ["'self'", TURNSTILE],
           'frame-src': [TURNSTILE],
           // OpenFreeMap: estilo, fontes, ícones e tiles do mapa (buscados pelo MapLibre)
@@ -61,14 +58,12 @@ export function createApp({ sessionStore } = {}) {
           'worker-src': ["'self'"],
         },
       },
-      // Provedores de tiles (como o OpenStreetMap) podem bloquear pedidos sem Referer. Enviamos
-      // só a origem do site para outros domínios, nunca o caminho da página.
+      // O OpenStreetMap bloqueia pedidos sem Referer, então outros domínios recebem só a origem.
       referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
     }),
   );
 
-  // Comprime só os arquivos estáticos (JS, CSS, SVG): o MapLibre sozinho passa de 1,6 MB e cai
-  // para cerca de 450 KB. O HTML fica sem compressão, para não gastar CPU a cada página.
+  // Comprime só JS, CSS e SVG (o MapLibre cai de 1,6 MB para 450 KB), sem gastar CPU com o HTML.
   app.use(
     compression({
       filter: (req, res) => /\.(m?js|css|svg)$/.test(req.path) && compression.filter(req, res),
@@ -100,8 +95,6 @@ export function createApp({ sessionStore } = {}) {
     }),
   );
 
-  // Até 5.000 caracteres de notas podem ocupar 45 KB no formulário URL-encoded.
-  // Amplia apenas esta rota; o restante mantém o limite original de 20 KB.
   app.post(
     '/painel/envios/:id/notas',
     express.urlencoded({ extended: false, limit: '64kb' }),

@@ -9,6 +9,7 @@
   const opcoesCategoria = [
     { valor: '', texto: 'Escolha o tipo de serviço' },
     ...categorias.map((c) => ({ valor: c.id, texto: c.nome })),
+    { valor: 'outro', texto: 'Outro tipo de serviço', separador: true },
   ];
 %>
 <main id="conteudo" class="conteudo texto">
@@ -60,6 +61,9 @@
     <div data-se-tipo="SUGESTAO_LOCAL">
       <%- campo({ nome: 'nomeLocalSugerido', rotulo: 'Nome do local sugerido', valor: valores.nomeLocalSugerido, attrs: { required: true, maxlength: 150 } }) %>
       <%- campo({ nome: 'categoriaSugeridaId', rotulo: 'Tipo de serviço', tipo: 'select', valor: valores.categoriaSugeridaId, opcoes: opcoesCategoria, attrs: { required: true } }) %>
+      <div data-se-outro-tipo>
+        <%- campo({ nome: 'categoriaSugeridaOutra', rotulo: 'Qual é o tipo de serviço?', valor: valores.categoriaSugeridaOutra, opcional: true, ajuda: 'Ex.: grupo de apoio, coletivo cultural.', attrs: { maxlength: 100 } }) %>
+      </div>
       <%- campo({ nome: 'enderecoLocalSugerido', rotulo: 'Endereço do local', valor: valores.enderecoLocalSugerido, ajuda: 'Rua e número. Se não souber, o bairro e a cidade.', attrs: { required: true, maxlength: 300 } }) %>
       <%- campo({ nome: 'contatoLocalSugerido', rotulo: 'Contato do local', valor: valores.contatoLocalSugerido, ajuda: 'Telefone, site, e-mail ou rede social do local.', attrs: { required: true, maxlength: 200 } }) %>
     </div>

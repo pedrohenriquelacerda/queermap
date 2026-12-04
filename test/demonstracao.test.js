@@ -4,8 +4,12 @@ import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { env } from '../src/config/env.js';
 import { enviarEmail } from '../src/services/emailService.js';
+import { restaurarPrisma } from './helpers/mockPrisma.js';
+import { simularPaginas } from './helpers/paginas.js';
 
 test('ambiente de demonstração avisa em todas as páginas para não enviar relatos reais', async (t) => {
+  simularPaginas();
+  t.after(restaurarPrisma);
   const normal = await request(createApp()).get('/sobre');
   assert.doesNotMatch(normal.text, /faixa-demonstracao/);
 
