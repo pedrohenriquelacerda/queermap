@@ -5,6 +5,17 @@
     <a class="botao" href="/painel/pessoas/nova">Nova pessoa</a>
   </div>
 
+  <nav class="abas" aria-label="Situação das contas">
+    <% for (const [valor, texto] of [['ativas', 'Ativas'], ['desativadas', 'Desativadas']]) { %>
+    <a href="/painel/pessoas<%= valor === 'ativas' ? '' : '?situacao=desativadas' %>" <% if (situacao === valor) { %>aria-current="page"<% } %>>
+      <%= texto %> <span class="abas__n"><%= contagens[valor] %></span>
+    </a>
+    <% } %>
+  </nav>
+
+  <% if (!pessoas.length) { %>
+  <div class="cartao estado-vazio"><p>Nenhuma conta desativada. Contas desativadas perdem o acesso, mas continuam no histórico.</p></div>
+  <% } else { %>
   <div class="tabela-rolagem">
     <table class="tabela">
       <thead>
@@ -36,6 +47,7 @@
       </tbody>
     </table>
   </div>
+  <% } %>
 
   <p class="campo__ajuda">
     <strong>Administração</strong> gerencia pessoas, tipos de serviço e características.

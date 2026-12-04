@@ -73,5 +73,16 @@
     <button type="submit" class="botao botao--secundario">Gerar nova senha provisória</button>
   </form>
   <% } %>
+
+  <% if (editando && !ehVoce && podeExcluir) { %>
+  <form class="cartao zona-perigo" method="post" action="/painel/pessoas/<%= pessoa.id %>/excluir">
+    <h2>Excluir conta</h2>
+    <p>Esta conta ainda não fez o primeiro acesso, então pode ser apagada de vez.</p>
+    <div class="campo">
+      <label class="opcao"><input type="checkbox" name="confirmacao" value="excluir" required /> Confirmo a exclusão desta conta.</label>
+    </div>
+    <button type="submit" class="botao botao--perigo">Excluir conta</button>
+  </form>
+  <% } %>
 </main>
 <%- include('../../partials/foot') %>

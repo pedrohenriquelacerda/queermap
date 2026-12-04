@@ -25,6 +25,7 @@ export async function prepararAdmins(extras = []) {
     totpSegredo: cifrar(SEGREDO_TOTP),
     totpAtivadoEm: new Date(),
     totpUltimoPasso: null,
+    _count: { logs: 0, locaisCriados: 0, locaisAtualizados: 0 },
     ...outros,
   });
   const admins = [

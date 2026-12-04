@@ -4,6 +4,7 @@ import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { prisma } from '../src/db/prisma.js';
 import { mockPrisma, restaurarPrisma } from './helpers/mockPrisma.js';
+import { simularPaginas } from './helpers/paginas.js';
 import {
   prepararAdmins,
   enviar,
@@ -13,18 +14,23 @@ import {
 } from './helpers/painel.js';
 
 const app = createApp();
-let admins; // "tabela" em memória
+let admins;
 let auditoria;
 let hash;
 
 beforeEach(async () => {
   ({ admins, auditoria } = await prepararAdmins([
-    { email: 'provisoria@teste.test', precisaTrocarSenha: true },
+    {
+      email: 'provisoria@teste.test',
+      precisaTrocarSenha: true,
+      senhaProvisoriaAte: new Date(Date.now() + 60 * 60 * 1000),
+    },
     { email: 'limite@teste.test' },
   ]));
   hash = admins[0].senhaHash;
   mockPrisma(prisma.local, 'count', async () => 0);
   mockPrisma(prisma.envio, 'count', async () => 0);
+  simularPaginas();
 });
 
 afterEach(restaurarPrisma);
@@ -177,6 +183,19 @@ test('troca de senha valida a senha atual e a confirmação', async () => {
   assert.match(inicio.text, /Senha alterada/);
 });
 
+test('senha provisória expirada não entra, mesmo correta', async () => {
+  for (const senhaProvisoriaAte of [new Date(Date.now() - 1000), null]) {
+    admins[2].senhaProvisoriaAte = senhaProvisoriaAte;
+    const res = await request(app)
+      .post('/painel/entrar')
+      .type('form')
+      .set('Origin', 'http://localhost:3000')
+      .send({ email: 'provisoria@teste.test', senha: SENHA });
+    assert.equal(res.status, 401);
+    assert.match(res.text, /senha provisória expirou/);
+  }
+});
+
 test('pessoa editora não acessa a gestão de pessoas', async () => {
   const agente = await logar('editor@teste.test');
   const res = await agente.get('/painel/pessoas');
@@ -209,7 +228,9 @@ test('admin cadastra pessoa com senha provisória mostrada uma vez', async () =>
   assert.match(senha, /^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/);
   const nova = admins.find((a) => a.email === 'nova@teste.test');
   assert.equal(nova.precisaTrocarSenha, true);
-  assert.ok(!nova.senhaHash.includes(senha)); // só o hash é salvo
+  const horas = (nova.senhaProvisoriaAte - Date.now()) / (60 * 60 * 1000);
+  assert.ok(horas > 47 && horas <= 48, 'a senha provisória vale por 48 h');
+  assert.ok(!nova.senhaHash.includes(senha));
 
   const repetida = await enviar(agente, '/painel/pessoas', {
     nome: 'Outra',
@@ -260,7 +281,6 @@ test('logada no site público, a pessoa vê a faixa da equipe, sem cache', async
   assert.match(res.text, /<a href="\/painel">Ir ao painel<\/a>/);
   assert.match(res.text, /action="\/painel\/sair"[\s\S]*?name="volta" value="\/sobre"/);
   assert.equal(res.headers['cache-control'], 'private, no-store');
-  // Rodapé: logada, "Ir ao painel" no lugar de "Acesso da equipe".
   const [rodape] = res.text.match(/<footer class="rodape">[\s\S]*?<\/footer>/);
   assert.match(rodape, /href="\/painel"[^>]*>Ir ao painel/);
   assert.doesNotMatch(rodape, /Acesso da equipe/);
@@ -270,7 +290,7 @@ test('senha trocada em outro lugar encerra as outras sessões da conta', async (
   const agente = await logar('editor@teste.test');
   assert.equal((await agente.get('/painel')).status, 200);
 
-  admins[1].senhaHash = 'hash-da-senha-redefinida'; // ex.: um admin redefiniu a senha
+  admins[1].senhaHash = 'hash-da-senha-redefinida';
   const depois = await agente.get('/painel');
   assert.equal(depois.status, 302);
   assert.match(depois.headers.location, /^\/painel\/entrar/);
@@ -280,7 +300,7 @@ test('sessão expira após 30 min sem uso', async (t) => {
   const agente = await logar('admin@teste.test');
   const inicio = Date.now();
   const relogio = t.mock.method(Date, 'now', () => inicio + 29 * 60 * 1000);
-  assert.equal((await agente.get('/painel')).status, 200); // 29 min: ainda vale (e renova)
+  assert.equal((await agente.get('/painel')).status, 200);
 
   relogio.mock.mockImplementation(() => inicio + 29 * 60 * 1000 + 31 * 60 * 1000);
   const parada = await agente.get('/painel');
@@ -294,12 +314,10 @@ test('mesmo em uso, a sessão termina 8 h depois do login', async (t) => {
   let agora = inicio;
   t.mock.method(Date, 'now', () => agora);
 
-  // Um acesso a cada 25 min (nunca fica 30 min parada) até 7h55...
   for (let i = 1; i <= 19; i++) {
     agora = inicio + i * 25 * 60 * 1000;
     assert.equal((await agente.get('/painel')).status, 200, `${i * 25} min`);
   }
-  // ...e às 8h20 já não vale mais.
   agora = inicio + 20 * 25 * 60 * 1000;
   const parada = await agente.get('/painel');
   assert.equal(parada.status, 302);
@@ -316,6 +334,60 @@ test('sair pela faixa do site volta para a mesma página, nunca para outro site'
     const res = await enviar(outro, '/painel/sair', { volta });
     assert.equal(res.headers.location, '/painel/entrar', `volta=${volta}`);
   }
+});
+
+test('pessoas ficam em abas de contas ativas e desativadas', async () => {
+  admins[1].ativo = false;
+  const agente = await logar('admin@teste.test');
+  const ativas = await agente.get('/painel/pessoas');
+  assert.match(ativas.text, /aria-current="page">\s*Ativas/);
+  assert.match(ativas.text, /admin@teste\.test/);
+  assert.doesNotMatch(ativas.text, /editor@teste\.test/);
+  const desativadas = await agente.get('/painel/pessoas?situacao=desativadas');
+  assert.match(desativadas.text, /editor@teste\.test/);
+  assert.doesNotMatch(desativadas.text, /admin@teste\.test/);
+  admins[1].ativo = true;
+  const vazia = await agente.get('/painel/pessoas?situacao=desativadas');
+  assert.match(vazia.text, /Nenhuma conta desativada/);
+});
+
+test('conta nunca usada pode ser excluída, com confirmação e histórico', async () => {
+  mockPrisma(prisma, '$transaction', async (fn) => fn(prisma));
+  mockPrisma(prisma.admin, 'delete', async ({ where }) =>
+    admins.splice(
+      admins.findIndex((a) => a.id === where.id),
+      1,
+    ),
+  );
+  const agente = await logar('admin@teste.test');
+  const pagina = await agente.get('/painel/pessoas/3');
+  assert.match(pagina.text, /Excluir conta/);
+
+  const semConfirmar = await enviar(agente, '/painel/pessoas/3/excluir', {});
+  assert.equal(semConfirmar.status, 302);
+  assert.ok(admins.some((a) => a.id === 3));
+
+  const res = await enviar(agente, '/painel/pessoas/3/excluir', { confirmacao: 'excluir' });
+  assert.equal(res.headers.location, '/painel/pessoas');
+  assert.ok(!admins.some((a) => a.id === 3));
+  const log = auditoria.find((l) => l.acao === 'admin.excluir');
+  assert.deepEqual(log.detalhes, { nome: 'Pessoa 3', email: 'provisoria@teste.test' });
+});
+
+test('conta já usada, com histórico ou a própria conta não podem ser excluídas', async () => {
+  mockPrisma(prisma, '$transaction', async (fn) => fn(prisma));
+  mockPrisma(prisma.admin, 'delete', async () => assert.fail('não deveria excluir'));
+  admins[2]._count.logs = 1;
+  const agente = await logar('admin@teste.test');
+  for (const id of [2, 3]) {
+    const pagina = await agente.get(`/painel/pessoas/${id}`);
+    assert.doesNotMatch(pagina.text, /Excluir conta/);
+    const res = await enviar(agente, `/painel/pessoas/${id}/excluir`, { confirmacao: 'excluir' });
+    assert.equal(res.headers.location, `/painel/pessoas/${id}`);
+    assert.ok(admins.some((a) => a.id === id));
+  }
+  const propria = await enviar(agente, '/painel/pessoas/1/excluir', { confirmacao: 'excluir' });
+  assert.equal(propria.status, 404);
 });
 
 test('desmarcar "Acesso ativo" (checkbox não enviada) desativa a pessoa', async () => {
