@@ -8,12 +8,13 @@ import { analisar } from '../src/utils/filtroConteudo.js';
 import { hashEmail } from '../src/utils/hash.js';
 import { mockPrisma, restaurarPrisma } from './helpers/mockPrisma.js';
 
-let app; // um por teste: os limites por IP começam do zero
+let app;
 let verificacoes;
 let envios;
 let registros;
-let emails; // e-mails "enviados" (capturados do modo desenvolvimento)
+let emails;
 let turnstileAprova;
+let codigosHoje;
 
 beforeEach(() => {
   app = createApp();
@@ -22,6 +23,8 @@ beforeEach(() => {
   registros = [];
   emails = [];
   turnstileAprova = true;
+  codigosHoje = 0;
+  mockPrisma(prisma.contadorDiario, 'upsert', async () => ({ total: ++codigosHoje }));
 
   mockPrisma(prisma.local, 'findMany', async () => [
     { id: 4, nome: 'SAE Teste', slug: 'sae-teste', bairro: 'Centro' },
@@ -135,13 +138,12 @@ test('fluxo completo: formulário, código por e-mail e confirmação', async ()
   assert.equal(envios.length, 1);
   assert.equal(envios[0].tipo, 'RECLAMACAO');
   assert.equal(envios[0].localId, 4);
-  assert.equal(envios[0].emailContato, null); // não pediu contato: e-mail não é salvo
-  // O registro do limite guarda o hash e só a data (meia-noite UTC), nunca o horário do envio.
+  assert.equal(envios[0].emailContato, null);
   assert.equal(registros.length, 1);
   assert.deepEqual(Object.keys(registros[0]).sort(), ['criadoEm', 'emailHash']);
   assert.equal(registros[0].emailHash, hashEmail('pessoa@teste.test'));
   assert.equal(registros[0].criadoEm.getTime() % (24 * 60 * 60 * 1000), 0);
-  assert.ok(!JSON.stringify(verificacoes).includes(codigoDoEmail())); // só o hash do código
+  assert.ok(!JSON.stringify(verificacoes).includes(codigoDoEmail()));
 
   const persistido = JSON.stringify({ envios, registros, verificacoes });
   assert.doesNotMatch(persistido, /127\.0\.0\.1|::ffff|user-agent/i);
@@ -149,6 +151,21 @@ test('fluxo completo: formulário, código por e-mail e confirmação', async ()
 
   const obrigado = await agente.get('/enviar/obrigado');
   assert.match(obrigado.text, /Seu relato chegou à ONG/);
+});
+
+test('passado o teto diário de e-mails de código, o envio pede para tentar amanhã', async () => {
+  codigosHoje = 200;
+  const erro = console.error;
+  console.error = () => {};
+  try {
+    const res = await enviar(request.agent(app), '/enviar', relato);
+    assert.equal(res.status, 503);
+    assert.match(res.text, /Tente de novo amanhã/);
+  } finally {
+    console.error = erro;
+  }
+  assert.equal(emails.length, 0);
+  assert.equal(verificacoes.length, 0);
 });
 
 test('IP é usado no anti-robô, mas não é incluído nos dados persistidos', async () => {
@@ -241,7 +258,29 @@ test('sugestão completa é salva sem o local selecionado e sem sinalizar o site
   assert.equal(envios[0].enderecoLocalSugerido, 'Rua da República, 100, Cidade Baixa');
   assert.equal(envios[0].contatoLocalSugerido, 'https://casanova.example');
   assert.equal(envios[0].localId, null);
-  assert.equal(envios[0].sinalizado, false); // site no contato não conta como link suspeito
+  assert.equal(envios[0].motivoFiltro ?? null, null);
+});
+
+test('sugestão aceita "Outro tipo de serviço" com o tipo descrito pela pessoa', async () => {
+  const agente = request.agent(app);
+  const form = await agente.get('/enviar');
+  assert.match(form.text, /<option value="outro"[^>]*>Outro tipo de serviço<\/option>/);
+
+  await enviar(agente, '/enviar', {
+    ...sugestao,
+    categoriaSugeridaId: 'outro',
+    categoriaSugeridaOutra: 'Grupo de apoio',
+  });
+  await enviar(agente, '/enviar/confirmar', { codigo: codigoDoEmail() });
+  assert.equal(envios[0].categoriaSugeridaId, null);
+  assert.equal(envios[0].categoriaSugeridaOutra, 'Grupo de apoio');
+
+  // O texto é opcional, e escolher um tipo da lista descarta o que foi digitado.
+  const outro = request.agent(app);
+  await enviar(outro, '/enviar', { ...sugestao, categoriaSugeridaOutra: 'ignorado' });
+  await enviar(outro, '/enviar/confirmar', { codigo: codigoDoEmail() });
+  assert.equal(envios[1].categoriaSugeridaId, 2);
+  assert.equal(envios[1].categoriaSugeridaOutra, null);
 });
 
 test('relato exige o local: um do mapa ou "Outro lugar" com o nome', async () => {
@@ -311,11 +350,8 @@ test('código expirado não vale', async () => {
   assert.equal(envios.length, 0);
 });
 
-test('filtro de conteúdo marca, mas nunca bloqueia', async () => {
-  assert.deepEqual(analisar('Fui bem atendida, recomendo.'), {
-    sinalizado: false,
-    motivoFiltro: null,
-  });
+test('filtro de conteúdo só avisa: não bloqueia nem sinaliza', async () => {
+  assert.deepEqual(analisar('Fui bem atendida, recomendo.'), { motivoFiltro: null });
   assert.match(analisar('Me chamaram de VIADO na recepção').motivoFiltro, /linguagem ofensiva/);
   assert.match(analisar('Veja em https://golpe.example').motivoFiltro, /contém link/);
   assert.match(analisar('AAAAAAAAAAAAAAAAAAAAAAAA!!!').motivoFiltro, /caracteres repetidos/);
@@ -326,7 +362,7 @@ test('filtro de conteúdo marca, mas nunca bloqueia', async () => {
     mensagem: 'Me chamaram de viado na recepção do posto.',
   });
   await enviar(agente, '/enviar/confirmar', { codigo: codigoDoEmail() });
-  assert.equal(envios[0].sinalizado, true);
+  assert.equal(envios[0].sinalizado, undefined);
   assert.equal(envios[0].motivoFiltro, 'linguagem ofensiva');
 });
 

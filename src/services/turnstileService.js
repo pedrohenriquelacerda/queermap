@@ -1,7 +1,6 @@
 import { env } from '../config/env.js';
 
-// Confere no servidor o token do Cloudflare Turnstile (anti-robô).
-// https://developers.cloudflare.com/turnstile/get-started/server-side-validation/
+// Confere no servidor o token do anti-robô da Cloudflare.
 export async function verificarHumano(token, ip) {
   if (!token) return false;
   try {

@@ -1,9 +1,8 @@
-// Filtro automático de conteúdo: só MARCA o envio para a ONG revisar com atenção.
-// Nunca bloqueia, porque um relato de discriminação pode citar ofensas recebidas.
+// Só registra um aviso para a equipe, sem bloquear nem sinalizar, porque um relato pode citar ofensas recebidas.
 
 import { normalizar } from './formatadores.js';
 
-// Lista curta de termos ofensivos comuns (sem acento, minúsculas). A ONG pode ampliar.
+// Termos ofensivos comuns, sem acento e em minúsculas.
 const TERMOS_OFENSIVOS = [
   'viado',
   'veado',
@@ -40,5 +39,5 @@ export function analisar(texto) {
     motivos.push('caracteres repetidos');
   }
 
-  return { sinalizado: motivos.length > 0, motivoFiltro: motivos.join(', ') || null };
+  return { motivoFiltro: motivos.join(', ') || null };
 }
