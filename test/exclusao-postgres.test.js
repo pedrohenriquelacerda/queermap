@@ -2,9 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 
-// Opt-in: nunca lê .env ou usa um banco implícito. Execute em processo próprio:
-// DOTENV_CONFIG_PATH=/dev/null DATABASE_URL=<URL isolada> QUEERMAP_CT_DATABASE_URL=<mesma URL>
-// node --test test/exclusao-postgres.test.js
 test(
   'PostgreSQL real: locks correlacionados, exclusão e rollback',
   {

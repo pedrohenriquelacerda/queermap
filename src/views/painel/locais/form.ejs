@@ -26,6 +26,7 @@
   <% if (locals.sugestao) { %>
   <div class="alerta alerta--aviso">
     <p><strong>Rascunho a partir da sugestão #<%= sugestao.id %>.</strong> Confira os dados e posicione o pino antes de salvar. O local só aparece no mapa após publicação.</p>
+    <% if (sugestao.categoriaSugeridaOutra) { %><p>Outro tipo de serviço: <%= sugestao.categoriaSugeridaOutra %></p><% } %>
     <p>Endereço informado: <%= sugestao.enderecoLocalSugerido %></p>
     <p>Contato informado: <%= sugestao.contatoLocalSugerido %></p>
     <p class="texto-envio"><%= sugestao.mensagem %></p>
@@ -70,9 +71,12 @@
             </button>
           </div>
           <p class="campo__ajuda" id="posicionar-ajuda">
-            Busque pelo endereço preenchido acima e ajuste arrastando o pino ou clicando no mapa. Se
-            preferir, preencha as coordenadas abaixo.
+            Busque pelo endereço preenchido acima, ou clique no mapa e arraste o pino: o endereço é
+            preenchido a partir do ponto escolhido.
           </p>
+          <% if (erros.latitude || erros.longitude) { %>
+          <p class="campo__erro"><%= erros.latitude || erros.longitude %></p>
+          <% } %>
           <div id="resultados-endereco" class="resultados-endereco" role="status" aria-live="polite"></div>
           <div
             id="mapa-form"
@@ -81,13 +85,8 @@
             aria-label="Mapa para posicionar o local"
             aria-describedby="posicionar-ajuda"
           ></div>
-          <details class="coordenadas" <%= erros.latitude || erros.longitude ? 'open' : '' %>>
-            <summary>Coordenadas</summary>
-            <div class="grade-campos">
-              <%- campo({ nome: 'latitude', rotulo: 'Latitude', valor: local.latitude ?? '', attrs: { inputmode: 'decimal', autocomplete: 'off' } }) %>
-              <%- campo({ nome: 'longitude', rotulo: 'Longitude', valor: local.longitude ?? '', attrs: { inputmode: 'decimal', autocomplete: 'off' } }) %>
-            </div>
-          </details>
+          <input type="hidden" name="latitude" value="<%= local.latitude ?? '' %>" />
+          <input type="hidden" name="longitude" value="<%= local.longitude ?? '' %>" />
         </div>
       </section>
 
@@ -132,14 +131,14 @@
           <form method="post" action="/painel/locais/<%= local.id %>/publicar"><button class="botao">Publicar no mapa</button></form>
           <% } %>
           <% if (situacao === 'publicado') { %>
-          <form method="post" action="/painel/locais/<%= local.id %>/despublicar"><button class="botao botao--secundario">Tirar do mapa</button></form>
+          <form method="post" action="/painel/locais/<%= local.id %>/despublicar"><button class="botao">Tirar do mapa</button></form>
           <% } %>
           <% if (situacao !== 'arquivado') { %>
-          <form method="post" action="/painel/locais/<%= local.id %>/arquivar"><button class="botao botao--fantasma">Arquivar</button></form>
+          <form method="post" action="/painel/locais/<%= local.id %>/arquivar"><button class="botao botao--secundario">Arquivar</button></form>
           <% } else { %>
-          <form method="post" action="/painel/locais/<%= local.id %>/restaurar"><button class="botao botao--secundario">Restaurar</button></form>
+          <form method="post" action="/painel/locais/<%= local.id %>/restaurar"><button class="botao">Restaurar</button></form>
           <% if (admin.papel === 'ADMIN') { %>
-          <a class="botao botao--fantasma" href="/painel/locais/<%= local.id %>/excluir">Excluir definitivamente</a>
+          <a class="botao botao--secundario" href="/painel/locais/<%= local.id %>/excluir">Excluir definitivamente</a>
           <% } %>
           <% } %>
         </div>

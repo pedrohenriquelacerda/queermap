@@ -96,7 +96,6 @@ export function atualizar(id, { caracteristicas, ...dados }, req, versao) {
         },
       })
       .catch((err) => {
-        // Erros de referências fornecidas no formulário, não da auditoria.
         if (['P2003', 'P2018'].includes(err.code)) {
           throw Object.assign(new Error('Categoria ou características inválidas.'), {
             status: 400,
@@ -161,8 +160,7 @@ function camposAlterados(antes, depois) {
   );
 }
 
-// O bloqueio impede que restauração/edição concorra com a validação da exclusão.
-// A FK dos envios também impede novos vínculos enquanto o local é excluído.
+// O bloqueio impede que uma edição ou restauração concorra com a validação da exclusão.
 export async function apagar(id, versao, req) {
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM local WHERE id = ${id} FOR UPDATE`;

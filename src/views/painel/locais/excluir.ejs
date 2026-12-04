@@ -8,7 +8,7 @@
     <input type="hidden" name="token" value="<%= token %>" />
     <label><input type="checkbox" name="confirmacao" value="excluir" required /> Confirmo a exclusão definitiva deste local.</label>
     <div class="pilha-acoes">
-      <button type="submit" class="botao">Excluir definitivamente</button>
+      <button type="submit" class="botao botao--perigo">Excluir definitivamente</button>
       <a class="botao botao--secundario" href="/painel/locais/<%= local.id %>">Manter o local</a>
     </div>
   </form>
