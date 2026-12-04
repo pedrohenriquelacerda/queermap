@@ -1,11 +1,7 @@
-/* Mapa SerQueer · página do mapa (lateral, lista, marcadores, popup) e página do local */
+/* Página do mapa (lateral, lista, marcadores, popup) e página do local. */
 
 :root {
-  /* Cada categoria tem uma bandeira do orgulho (pino e bolinha) e uma cor sólida (miolo do
-   * pino e onde um degradê não cabe). As cores sólidas percorrem o espectro (vermelho,
-   * laranja, ouro, verde, azul-petróleo, azul, magenta) para as categorias continuarem
-   * distinguíveis mesmo quando as bandeiras se parecem.
-   * A chave (ex.: "arco-iris") é o campo "icone" da Categoria, escolhido no painel. */
+  /* Cada categoria ("icone" no painel) tem uma bandeira e uma cor sólida que a distingue das outras. */
 
   /* Bandeiras: paradas de cor, listradas de cima para baixo */
   --bandeira-trans: #5bcefa 0 20%, #f5a9b8 20% 40%, #fff 40% 60%, #f5a9b8 60% 80%, #5bcefa 80% 100%;
@@ -89,8 +85,6 @@
   /* Valores de reserva quando nenhuma classe marcador--* define outros */
   --cor-marcador: var(--cat-cor-cinza);
   --paradas-marcador: var(--cat-cor-cinza), var(--cat-cor-cinza);
-
-  /* "Você está aqui": azul, diferente de todas as categorias */
   --cor-pessoa: #1a73e8;
 }
 
@@ -101,7 +95,7 @@
 
 /* O Leaflet define a própria fonte; usamos a do site */
 .leaflet-container {
-  background: #f8f4f0; /* mesma cor de fundo do mapa base, evita o clarão antes de carregar */
+  background: #f8f4f0;
   font-family: var(--fonte);
   font-size: var(--texto-pequeno);
 }
@@ -118,6 +112,7 @@
 }
 
 .leaflet-bar a {
+  border-radius: var(--raio) !important;
   color: var(--cor-texto);
 }
 
@@ -182,6 +177,72 @@
 .marcador--intersexo {
   --cor-marcador: var(--cat-intersexo);
   --paradas-marcador: var(--bandeira-intersexo);
+}
+
+/* Paleta do manual da Somos (tokens --somos-* em base.css) */
+.marcador--somos-roxo {
+  --cor-marcador: var(--somos-roxo);
+  --paradas-marcador: var(--somos-roxo), var(--somos-roxo);
+}
+
+.marcador--somos-magenta {
+  --cor-marcador: var(--somos-magenta);
+  --paradas-marcador: var(--somos-magenta), var(--somos-magenta);
+}
+
+.marcador--somos-turquesa {
+  --cor-marcador: var(--somos-turquesa);
+  --paradas-marcador: var(--somos-turquesa), var(--somos-turquesa);
+}
+
+.marcador--somos-laranja {
+  --cor-marcador: var(--somos-laranja);
+  --paradas-marcador: var(--somos-laranja), var(--somos-laranja);
+}
+
+.marcador--somos-amarelo {
+  --cor-marcador: var(--somos-amarelo);
+  --paradas-marcador: var(--somos-amarelo), var(--somos-amarelo);
+}
+
+.marcador--somos-coral {
+  --cor-marcador: var(--somos-coral);
+  --paradas-marcador: var(--somos-coral), var(--somos-coral);
+}
+
+.marcador--somos-vermelho {
+  --cor-marcador: var(--somos-vermelho);
+  --paradas-marcador: var(--somos-vermelho), var(--somos-vermelho);
+}
+
+.marcador--somos-vermelho-rosado {
+  --cor-marcador: var(--somos-vermelho-rosado);
+  --paradas-marcador: var(--somos-vermelho-rosado), var(--somos-vermelho-rosado);
+}
+
+.marcador--somos-framboesa {
+  --cor-marcador: var(--somos-framboesa);
+  --paradas-marcador: var(--somos-framboesa), var(--somos-framboesa);
+}
+
+.marcador--somos-pink {
+  --cor-marcador: var(--somos-pink);
+  --paradas-marcador: var(--somos-pink), var(--somos-pink);
+}
+
+.marcador--somos-rosa {
+  --cor-marcador: var(--somos-rosa);
+  --paradas-marcador: var(--somos-rosa), var(--somos-rosa);
+}
+
+.marcador--somos-salmao {
+  --cor-marcador: var(--somos-salmao);
+  --paradas-marcador: var(--somos-salmao), var(--somos-salmao);
+}
+
+.marcador--somos-terracota {
+  --cor-marcador: var(--somos-terracota);
+  --paradas-marcador: var(--somos-terracota), var(--somos-terracota);
 }
 
 .marcador--cor-roxo {
@@ -334,8 +395,7 @@
   --paradas-marcador: var(--bandeira-omnissexual);
 }
 
-/* Pino em forma de gota: quadrado com três cantos arredondados, girado 45°.
- * O fundo é a bandeira da categoria; o miolo, a cor sólida dela. */
+/* Pino em gota (quadrado com três cantos arredondados, girado 45°) com a bandeira de fundo. */
 .marcador__pino {
   position: absolute;
   top: 2px;
@@ -344,24 +404,11 @@
   height: 24px;
   border: 2px solid #fff;
   border-radius: 50% 50% 50% 0;
-  /* O pino gira -45°; o degradê a 225° desfaz isso e deixa as listras na horizontal */
   background: linear-gradient(225deg, var(--paradas-marcador));
   box-shadow:
     0 0 0 1px rgb(31 29 36 / 55%),
     0 1px 4px rgb(0 0 0 / 40%);
   transform: rotate(-45deg);
-}
-
-.marcador__pino::after {
-  content: '';
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--cor-marcador);
-  box-shadow: 0 0 0 2px #fff;
 }
 
 .marcador:hover .marcador__pino {
@@ -564,6 +611,44 @@
   padding: var(--esp-5) var(--esp-4);
   color: var(--cor-suave);
   text-align: center;
+}
+
+/* Links do rodapé no fim da lista: só no celular, onde o rodapé da página some. */
+.lateral__rodape {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  .explorar[data-modo='lista'] .lateral:has(.lateral__rodape) {
+    padding-bottom: 0;
+  }
+
+  .explorar[data-modo='lista'] .lateral__rodape {
+    display: grid;
+    gap: var(--esp-2);
+    margin-top: auto;
+    padding: var(--esp-5) var(--esp-4) 7rem;
+    border-top: 1px solid var(--cor-borda);
+    background: var(--cor-superficie);
+    color: var(--cor-suave);
+    font-size: var(--texto-pequeno);
+    text-align: center;
+  }
+
+  .lateral__rodape p {
+    margin: 0;
+  }
+
+  .lateral__rodape nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--esp-2) var(--esp-4);
+  }
+
+  .lateral__rodape a {
+    color: var(--cor-suave);
+  }
 }
 
 .campo--busca {
@@ -774,82 +859,10 @@
   font-size: var(--texto-pequeno);
 }
 
-/* Características mais procuradas, como atalhos (as mesmas caixas de marcar, em forma de chip) */
-.filtros__destaque {
-  min-width: 0;
-  margin: var(--esp-3) 0 var(--esp-2);
-  padding: 0;
-  border: 0;
-}
-
-.filtros__destaque legend {
-  margin-bottom: var(--esp-2);
-  padding: 0;
-  font-weight: 700;
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--esp-2);
-}
-
-.chip {
-  position: relative;
-  display: inline-flex;
-}
-
-.chip input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.chip span {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.25rem;
-  padding: var(--esp-1) var(--esp-3);
-  border: 1px solid var(--cor-borda-forte);
-  border-radius: var(--raio-pilula);
-  background: var(--cor-superficie);
-  font-size: var(--texto-pequeno);
-  font-weight: 700;
-}
-
-.chip:hover span {
-  border-color: var(--cor-primaria);
-}
-
-.chip input:checked + span {
-  border-color: var(--cor-primaria);
-  background: var(--cor-primaria-clara);
-  color: var(--cor-primaria-escura);
-}
-
-/* A marca de "ligado" não depende só da cor */
-.chip input:checked + span::before {
-  content: '✓';
-  margin-right: var(--esp-1);
-}
-
-.chip input:focus-visible + span {
-  outline: 3px solid var(--cor-foco);
-  outline-offset: 2px;
-}
-
 .filtros__dica {
   margin: 0 0 var(--esp-2);
   color: var(--cor-suave);
   font-size: var(--texto-pequeno);
-}
-
-.filtros__destaque .filtros__dica {
-  margin: var(--esp-2) 0 0;
 }
 
 /* Tipo sem nenhum local: aparece, mas não dá para marcar */
@@ -869,8 +882,7 @@
   font-weight: 700;
 }
 
-/* Celular: busca e atalhos sempre à vista sobre o mapa; os filtros viram uma folha que sobe por
- * baixo; um botão flutuante alterna entre Mapa e Lista. */
+/* Celular: busca e atalhos sobre o mapa, filtros numa folha e botão flutuante Mapa | Lista. */
 @media (max-width: 47.99rem) {
   .pagina--mapa > main.explorar {
     grid-template-columns: minmax(0, 1fr);
@@ -898,7 +910,6 @@
   }
 
   .explorar[data-modo='mapa'] .lateral__titulo {
-    /* continua para leitores de tela, mas sai da vista */
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1183,7 +1194,6 @@
   }
 }
 
-/* Animação do pino só para quem não pediu movimento reduzido */
 @media (prefers-reduced-motion: no-preference) {
   .marcador__pino {
     transition: transform 0.15s;

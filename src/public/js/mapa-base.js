@@ -1,13 +1,6 @@
-// Mapa SerQueer · mapa base compartilhado (mapa público e painel).
-//
-// Usa os tiles vetoriais do OpenFreeMap (estilo "positron", sem chave de API), desenhados
-// pelo MapLibre dentro do Leaflet. Esse estilo não tem a camada de comércios (POI), então
-// nenhum ícone comercial aparece no mapa: só ruas, nomes e os pinos do Mapa SerQueer.
-//
-// Se o navegador não tiver WebGL, ou o estilo não carregar, voltamos para os tiles raster
-// do OpenStreetMap (que mostram ícones de comércio, mas mantêm o mapa funcionando).
+// Mapa base do site e do painel: estilo "liberty" do OpenFreeMap via MapLibre, com o OpenStreetMap raster de reserva.
 
-const ESTILO = 'https://tiles.openfreemap.org/styles/positron';
+const ESTILO = 'https://tiles.openfreemap.org/styles/liberty';
 const TILES_OSM = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
 const ATRIBUICAO_OSM = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
@@ -37,7 +30,7 @@ function carregarScript(src) {
   });
 }
 
-// O MapLibre (~1 MB) só é baixado quando um mapa é aberto, nunca nas outras páginas.
+// O MapLibre (~1 MB) só é baixado quando um mapa é aberto.
 function carregarMapLibre() {
   bibliotecas ??= (async () => {
     const css = document.createElement('link');
@@ -56,6 +49,45 @@ function adicionarRaster(mapa) {
   return L.tileLayer(TILES_OSM, { maxZoom: 19, attribution: ATRIBUICAO_OSM }).addTo(mapa);
 }
 
+// Comércios, pontos turísticos e paradas ficam na camada "poi".
+function esconderComercios(gl) {
+  for (const camada of gl.getStyle().layers) {
+    if (camada['source-layer'] === 'poi') gl.setLayoutProperty(camada.id, 'visibility', 'none');
+  }
+}
+
+// Vias brancas com contorno cinza no lugar do amarelo e laranja do liberty.
+function neutralizarRuas(gl) {
+  for (const camada of gl.getStyle().layers) {
+    if (camada['source-layer'] !== 'transportation' || camada.type !== 'line') continue;
+    if (/rail|path_pedestrian/.test(camada.id)) continue;
+    gl.setPaintProperty(
+      camada.id,
+      'line-color',
+      camada.id.endsWith('_casing') ? '#d6d3cf' : '#fff',
+    );
+  }
+}
+
+// Verde liso no lugar do desenho de capim dos banhados.
+function simplificarBanhados(gl) {
+  if (!gl.getLayer('landcover_wetland')) return;
+  gl.setPaintProperty('landcover_wetland', 'fill-pattern', undefined);
+  gl.setPaintProperty('landcover_wetland', 'fill-color', '#dde8cf');
+}
+
+// Nome em português ou, na falta dele, o nome local, em vez do inglês ("Guaíba Lake").
+const NOME_EM_PORTUGUES = ['coalesce', ['get', 'name:pt'], ['get', 'name']];
+
+function nomesEmPortugues(gl) {
+  for (const camada of gl.getStyle().layers) {
+    const texto = camada.layout?.['text-field'];
+    if (texto && JSON.stringify(texto).includes('name_en')) {
+      gl.setLayoutProperty(camada.id, 'text-field', NOME_EM_PORTUGUES);
+    }
+  }
+}
+
 export function adicionarMapaBase(mapa) {
   if (!temWebGL()) {
     adicionarRaster(mapa);
@@ -64,9 +96,6 @@ export function adicionarMapaBase(mapa) {
 
   carregarMapLibre()
     .then(() => {
-      // O plugin ignora "attribution" e só monta a atribuição do estilo no evento "load" do MapLibre,
-      // que pode demorar ou não vir. Com customAttribution ela aparece assim que a camada entra
-      // (a licença do OpenFreeMap exige a atribuição visível).
       const camada = L.maplibreGL({
         style: ESTILO,
         attributionControl: { customAttribution: ATRIBUICAO_VETORIAL },
@@ -77,9 +106,12 @@ export function adicionarMapaBase(mapa) {
 
       gl.once('styledata', () => {
         estiloCarregou = true;
+        esconderComercios(gl);
+        neutralizarRuas(gl);
+        simplificarBanhados(gl);
+        nomesEmPortugues(gl);
       });
-      // Erro antes de o estilo chegar (estilo fora do ar, bloqueio de rede...): usa a reserva.
-      // Depois que o estilo carregou, um tile ou uma fonte que falha uma vez não troca o mapa.
+      // Só troca para a reserva se o estilo nem chegou a carregar.
       gl.on('error', () => {
         if (estiloCarregou || usouReserva) return;
         usouReserva = true;

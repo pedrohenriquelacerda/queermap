@@ -6,6 +6,7 @@ import * as healthController from '../controllers/healthController.js';
 import * as paginasController from '../controllers/paginasController.js';
 import * as locaisController from '../controllers/locaisController.js';
 import * as enviosController from '../controllers/enviosController.js';
+import { cssCores } from '../controllers/painel/classificacaoController.js';
 import painelRoutes from './painel.js';
 
 // Envios do público: além do limite por e-mail, um limite por IP contra abuso.
@@ -22,8 +23,7 @@ const limite = (minutos, limit) =>
     },
   });
 
-// Busca de endereço do mapa: cada consulta vai ao Nominatim, que aceita 1 por segundo
-// para o site todo. O limite por IP evita que uma pessoa ocupe a fila.
+// O Nominatim aceita 1 busca por segundo no site todo, então o limite por IP evita que alguém ocupe a fila.
 const limiteBusca = () =>
   rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -34,8 +34,7 @@ const limiteBusca = () =>
       res.status(429).json({ erro: 'Muitas buscas seguidas. Aguarde alguns minutos.' }),
   });
 
-// Uma função (e não um router único) para que cada app tenha contadores de limite
-// próprios: nos testes, cada createApp() começa do zero.
+// Função, e não router único, para cada createApp() ter contadores de limite próprios nos testes.
 export default function rotas() {
   const router = Router();
 
@@ -44,8 +43,8 @@ export default function rotas() {
   router.get('/canais-de-denuncia', paginasController.canais);
   router.get('/privacidade', paginasController.privacidade);
   router.get('/health', healthController.check);
+  router.get('/css/cores-personalizadas.css', cssCores);
   router.get('/locais/:slug', locaisController.mostrar);
-  // POST: o endereço digitado vai no corpo, fora da URL (e dos logs de proxy).
   router.post('/buscar-endereco', limiteBusca(), locaisController.buscarEndereco);
   router.get('/enviar', enviosController.formulario);
   router.post('/enviar', limite(60, 10), enviosController.enviar);

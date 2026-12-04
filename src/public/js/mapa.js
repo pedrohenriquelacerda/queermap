@@ -1,17 +1,15 @@
-// Mapa SerQueer · mapa da página inicial (com busca/filtros) e mapa da página do local.
-// Os dados e a lista vêm prontos do servidor; aqui só filtramos e desenhamos marcadores.
+// Mapa da página inicial e do local: filtra a lista que vem do servidor e desenha os marcadores.
 
 import { adicionarMapaBase } from './mapa-base.js';
+import { faixaRolavel } from './faixa-rolavel.js';
 
 const PORTO_ALEGRE = [-30.0346, -51.2177];
 const celular = window.matchMedia('(max-width: 47.99rem)');
 
-// Localização de quem usa o mapa
-const GRANDE_POA = [
-  [-30.45, -51.6],
-  [-29.55, -50.7],
-];
 const ZOOM_PESSOA = 15;
+const ZOOM_CIDADE = 13;
+// Ao localizar a pessoa, o mapa mostra os locais da região dela; sem nenhum por perto, só o mais próximo.
+const RAIO_REGIAO_M = 30000;
 const ICONE_LOCALIZAR =
   '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
 const AVISOS = {
@@ -22,8 +20,6 @@ const AVISOS = {
     'A localização está bloqueada para este site. Para liberar, toque no cadeado ao lado do endereço do site. Ou digite seu endereço:',
   indisponivel:
     'Não foi possível descobrir sua localização agora. Digite seu endereço, bairro ou cidade:',
-  foraDaRegiao:
-    'Você está fora da região de Porto Alegre, então o mapa mostra todos os locais. Para ver os locais perto de um endereço, digite abaixo:',
 };
 
 const dados = document.getElementById('dados-mapa');
@@ -57,24 +53,37 @@ function iniciarExplorar(locais) {
   enquadrar();
 
   // Depois que o mapa centraliza na pessoa, é essa a visão que volta ao redimensionar.
-  let centroPessoa = null;
-  const visaoInicial = () => (centroPessoa ? centralizar(mapa, centroPessoa) : enquadrar());
+  let visaoPessoa = null;
+  const visaoInicial = () => (visaoPessoa ? visaoPessoa() : enquadrar());
   const { marcarInteracao, interagiu } = reajustarAoRedimensionar(mapa, visaoInicial);
 
   // Os filtros são ligados logo abaixo; a posição só chega quando o navegador responde.
   let filtros = null;
+  const titulo = document.getElementById('titulo-lista');
   const { buscarPerto } = configurarLocalizacao(mapa, {
     interagiu,
-    aoCentralizar: (posicao) => (centroPessoa = posicao),
-    aoLocalizar: (posicao, origem) => filtros?.definirPosicao(posicao, origem),
+    aoCentralizar: (visao) => (visaoPessoa = visao),
+    aoLocalizar: (posicao, origem, cidade) => {
+      filtros?.definirPosicao(posicao, origem);
+      if (origem === 'gps') titulo.textContent = 'Espaços de cuidado perto de você';
+      else if (cidade) titulo.textContent = `Espaços de cuidado perto de ${cidade}`;
+      else titulo.textContent = 'Espaços de cuidado perto do endereço informado';
+    },
+    maisProximos: (posicao) => {
+      const porDistancia = camada
+        .getLayers()
+        .map((m) => m.getLatLng())
+        .sort((a, b) => posicao.distanceTo(a) - posicao.distanceTo(b));
+      const naRegiao = porDistancia.filter((p) => posicao.distanceTo(p) <= RAIO_REGIAO_M);
+      return naRegiao.length ? naRegiao : porDistancia.slice(0, 1);
+    },
   });
 
   const alternarModo = configurarModos();
   filtros = configurarFiltros({ locais, marcadores, camada, enquadrar });
   configurarFolhaFiltros();
 
-  // "Perto de mim": no celular leva ao mapa, onde o navegador pede a permissão (ou aparece o
-  // campo de endereço). A lista passa a ficar do mais perto ao mais longe.
+  // "Perto de mim" leva ao mapa, pede a localização e ordena a lista do mais perto ao mais longe.
   const perto = document.getElementById('perto-de-mim');
   if (perto) {
     perto.hidden = false; // só funciona com JavaScript
@@ -85,9 +94,6 @@ function iniciarExplorar(locais) {
       }
       buscarPerto();
     });
-    document
-      .getElementById('perto-limpar')
-      .addEventListener('click', () => filtros?.limparPosicao());
   }
 
   // "Ver no mapa": abre o popup do local (no celular, troca para o modo mapa antes).
@@ -95,10 +101,10 @@ function iniciarExplorar(locais) {
     const botao = evento.target.closest('[data-mostrar]');
     if (!botao) return;
     const marcador = marcadores.get(botao.dataset.mostrar);
-    marcarInteracao(); // senão o reenquadramento automático tiraria o local de vista
+    marcarInteracao();
     if (celular.matches) {
       alternarModo('mapa');
-      mapa.invalidateSize(); // o mapa estava escondido: recalcula o tamanho antes de centralizar
+      mapa.invalidateSize();
     }
     mapa.setView(marcador.getLatLng(), Math.max(mapa.getZoom(), 15), { animate: false });
     marcador.openPopup();
@@ -129,7 +135,6 @@ function configurarFiltros({ locais, marcadores, camada, enquadrar }) {
   const atalhos = document.querySelectorAll('[data-atalho-tipo]');
   const caixaDoTipo = (slug) => form.querySelector(`input[name=tipo][value="${slug}"]`);
 
-  // Restaura filtros da URL (link compartilhável). Tipos sem locais ficam desabilitados.
   const params = new URLSearchParams(location.search);
   busca.value = params.get('q') ?? '';
   for (const caixa of form.querySelectorAll('input[type=checkbox]')) {
@@ -189,10 +194,8 @@ function configurarFiltros({ locais, marcadores, camada, enquadrar }) {
 
   form.addEventListener('submit', (e) => e.preventDefault());
   form.addEventListener('change', () => aplicar());
-  // Na digitação, não reenquadra a cada letra (o mapa ficaria pulando).
   busca.addEventListener('input', () => aplicar({ reenquadrar: false }));
   busca.addEventListener('search', () => aplicar());
-  // Atalhos sobre o mapa (celular): marcam/desmarcam a caixa correspondente do filtro.
   for (const atalho of atalhos) {
     atalho.addEventListener('click', () => {
       const caixa = caixaDoTipo(atalho.dataset.atalhoTipo);
@@ -202,7 +205,7 @@ function configurarFiltros({ locais, marcadores, camada, enquadrar }) {
   }
   const barraAtalhos = document.getElementById('atalhos-tipo');
   if (barraAtalhos) {
-    barraAtalhos.hidden = false; // só funcionam com JavaScript
+    barraAtalhos.hidden = false;
     faixaRolavel(barraAtalhos.querySelector('.atalhos-tipo__botoes'));
   }
 
@@ -212,21 +215,16 @@ function configurarFiltros({ locais, marcadores, camada, enquadrar }) {
       busca.value = '';
       for (const caixa of form.querySelectorAll('input[type=checkbox]')) caixa.checked = false;
       aplicar();
-      // Com a folha de filtros aberta (celular), o foco fica nela.
       if (document.querySelector('.explorar').dataset.folha !== 'aberta') busca.focus();
     });
   }
 
-  // Abre os grupos que já vêm com filtro marcado pela URL.
   for (const grupo of form.querySelectorAll('details')) {
     if (grupo.querySelector('input:checked')) grupo.open = true;
   }
   aplicar({ reenquadrar: params.size > 0 });
 
-  // ─── Ordem por proximidade ────────────────────────────────────────────────
-  // A posição de quem usa fica só no navegador: aqui ela só ordena a lista.
   const lista = document.getElementById('lista-locais');
-  const ordemOriginal = [...itens];
   const coordenadas = new Map(locais.map((l) => [String(l.id), L.latLng(l.lat, l.lng)]));
   const status = document.getElementById('perto-status');
   const statusTexto = document.getElementById('perto-texto');
@@ -256,16 +254,10 @@ function configurarFiltros({ locais, marcadores, camada, enquadrar }) {
         : 'Do mais perto ao mais longe de você.';
       status.hidden = false;
     },
-    limparPosicao() {
-      lista.append(...ordemOriginal);
-      for (const item of itens) item.querySelector('.cartao-local__distancia')?.remove();
-      status.hidden = true;
-    },
   };
 }
 
-// Celular: os filtros viram uma folha que sobe por baixo. No computador ficam sempre na lateral
-// e nada disto é usado (o botão e o fundo ficam escondidos pelo CSS).
+// No celular os filtros viram uma folha que sobe por baixo; no computador o CSS esconde isso.
 function configurarFolhaFiltros() {
   const principal = document.querySelector('.explorar');
   const abrir = document.getElementById('abrir-filtros');
@@ -301,7 +293,6 @@ function configurarFolhaFiltros() {
     if (!aberta()) return;
     if (e.key === 'Escape') return fecharFolha();
     if (e.key !== 'Tab') return;
-    // Mantém o Tab dentro da folha enquanto ela está aberta.
     const focaveis = [...corpo.querySelectorAll('button, summary, input:not([disabled])')].filter(
       (el) => el.offsetParent !== null,
     );
@@ -316,73 +307,16 @@ function configurarFolhaFiltros() {
     }
   });
 
-  // Se a tela passa a ser larga (girar o aparelho, redimensionar), a folha não faz mais sentido.
   celular.addEventListener('change', () => {
     if (!celular.matches) fecharFolha({ devolverFoco: false });
   });
 }
 
-// 850 m, 1,2 km, 12 km
 function formatarDistancia(metros) {
   const arredondado = Math.max(10, Math.round(metros / 10) * 10);
   if (arredondado < 1000) return `${arredondado} m`;
   const km = metros / 1000;
   return `${km.toLocaleString('pt-BR', { maximumFractionDigits: km < 10 ? 1 : 0 })} km`;
-}
-
-function faixaRolavel(faixa) {
-  const atualizarFim = () =>
-    faixa.toggleAttribute(
-      'data-no-fim',
-      faixa.scrollLeft + faixa.clientWidth >= faixa.scrollWidth - 2,
-    );
-  faixa.addEventListener('scroll', atualizarFim, { passive: true });
-  new ResizeObserver(atualizarFim).observe(faixa);
-
-  faixa.addEventListener(
-    'wheel',
-    (e) => {
-      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
-      faixa.scrollLeft += e.deltaY;
-      e.preventDefault();
-    },
-    { passive: false },
-  );
-
-  let inicio = null;
-  let arrastou = false;
-  faixa.addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'mouse' || e.button !== 0) return;
-    inicio = { x: e.clientX, scroll: faixa.scrollLeft };
-    arrastou = false;
-  });
-  faixa.addEventListener('pointermove', (e) => {
-    if (!inicio) return;
-    const dx = e.clientX - inicio.x;
-    if (!arrastou && Math.abs(dx) < 5) return; // ainda é um clique
-    if (!arrastou) {
-      arrastou = true;
-      faixa.setPointerCapture(e.pointerId);
-      faixa.toggleAttribute('data-arrastando', true);
-    }
-    faixa.scrollLeft = inicio.scroll - dx;
-  });
-  const soltar = () => {
-    inicio = null;
-    faixa.removeAttribute('data-arrastando');
-  };
-  faixa.addEventListener('pointerup', soltar);
-  faixa.addEventListener('pointercancel', soltar);
-  faixa.addEventListener(
-    'click',
-    (e) => {
-      if (!arrastou) return;
-      arrastou = false;
-      e.stopPropagation();
-      e.preventDefault();
-    },
-    true,
-  );
 }
 
 // Quando só o tipo de serviço está filtrando, a mensagem fala da categoria.
@@ -395,7 +329,6 @@ function mensagemVazio({ termos, tipos, caracteristicas }) {
   return 'Nenhum local encontrado com esses filtros.';
 }
 
-// Pode haver mais de um contador por filtro (lateral e menu do celular).
 function atualizarContador(nome, quantidade) {
   for (const el of document.querySelectorAll(`[data-contador="${nome}"]`)) {
     el.textContent = quantidade > 0 ? `(${quantidade})` : '';
@@ -411,31 +344,34 @@ function atualizarUrl(q, tipos, caracteristicas) {
   history.replaceState(null, '', busca ? `?${busca}` : location.pathname);
 }
 
-// ─── Localização de quem usa o mapa ─────────────────────────────────────────
-// A posição do GPS fica só no navegador: nunca é enviada ao servidor. Só o endereço
-// digitado (quando a pessoa não libera o GPS) passa pelo servidor, a caminho do Nominatim.
+// ─── Localização: o GPS fica no navegador; só o endereço digitado vai ao servidor ───
 
-function configurarLocalizacao(mapa, { interagiu, aoCentralizar, aoLocalizar }) {
-  const regiao = L.latLngBounds(GRANDE_POA);
-  const painel = configurarPainelEndereco(mapa, (posicao) => {
+function configurarLocalizacao(mapa, { interagiu, aoCentralizar, aoLocalizar, maisProximos }) {
+  const painel = configurarPainelEndereco(mapa, (posicao, cidade) => {
     mostrarPessoa(posicao, 'Endereço informado');
-    aoLocalizar(posicao, 'endereco');
-    irPara(posicao);
+    aoLocalizar(posicao, 'endereco', cidade);
+    irParaComProximos(posicao);
   });
   let marcador = null;
   let precisao = null;
   let ultimaPosicao = null;
 
-  const irPara = (posicao) => {
+  const mostrar = (posicao, visao) => {
     ultimaPosicao = posicao;
-    aoCentralizar(posicao);
-    centralizar(mapa, posicao);
+    aoCentralizar(visao);
+    visao();
+  };
+  const irPara = (posicao) => mostrar(posicao, () => centralizar(mapa, posicao));
+  const irParaComProximos = (posicao) => {
+    const area = L.latLngBounds([posicao, ...maisProximos(posicao)]);
+    mostrar(posicao, () =>
+      mapa.fitBounds(area, { padding: [40, 40], maxZoom: ZOOM_CIDADE, animate: false }),
+    );
   };
 
   function mostrarPessoa(posicao, rotulo, raio) {
     marcador?.remove();
     precisao?.remove();
-    // Círculo de precisão só quando ajuda (com Wi-Fi/rede ele pode ter quilômetros).
     if (raio && raio < 2000) {
       precisao = L.circle(posicao, {
         radius: raio,
@@ -458,7 +394,6 @@ function configurarLocalizacao(mapa, { interagiu, aoCentralizar, aoLocalizar }) 
       .addTo(mapa);
   }
 
-  // automatico = pedido ao abrir o mapa; senão, a pessoa clicou no botão.
   function localizar({ automatico }) {
     if (!('geolocation' in navigator)) return painel.abrir(AVISOS.semSuporte);
     botao.setAttribute('aria-busy', 'true');
@@ -472,14 +407,12 @@ function configurarLocalizacao(mapa, { interagiu, aoCentralizar, aoLocalizar }) 
           aoLocalizar(posicao, 'gps');
           return irPara(posicao);
         }
-        if (!regiao.contains(posicao)) return painel.abrir(AVISOS.foraDaRegiao);
         aoLocalizar(posicao, 'gps');
-        if (!interagiu()) irPara(posicao);
+        if (!interagiu()) irParaComProximos(posicao);
       },
       (erro) => {
         botao.removeAttribute('aria-busy');
         if (erro.code !== erro.PERMISSION_DENIED) return painel.abrir(AVISOS.indisponivel);
-        // Recusada antes: o navegador não pergunta de novo, só a pessoa pode liberar.
         if (!automatico && ultimaPosicao) centralizar(mapa, ultimaPosicao);
         painel.abrir(automatico ? AVISOS.negada : AVISOS.bloqueada);
       },
@@ -501,7 +434,7 @@ function configurarLocalizacao(mapa, { interagiu, aoCentralizar, aoLocalizar }) 
   return { buscarPerto: () => localizar({ automatico: false }) };
 }
 
-// Campo para digitar o endereço, sobre o mapa. aoEscolher recebe um L.LatLng.
+// Campo para digitar o endereço, sobre o mapa. aoEscolher recebe um L.LatLng e a cidade.
 function configurarPainelEndereco(mapa, aoEscolher) {
   const painel = document.getElementById('painel-localizacao');
   const aviso = painel.querySelector('.painel-localizacao__aviso');
@@ -518,7 +451,7 @@ function configurarPainelEndereco(mapa, aoEscolher) {
   };
   const fechar = () => (painel.hidden = true);
   const escolher = (resultado) => {
-    aoEscolher(L.latLng(resultado));
+    aoEscolher(L.latLng(resultado), resultado.cidade);
     fechar();
   };
 
@@ -593,8 +526,7 @@ function centralizar(mapa, posicao) {
   mapa.setView(posicao, Math.max(mapa.getZoom(), ZOOM_PESSOA), { animate: false });
 }
 
-// Coloca um elemento nosso como controle do Leaflet, sem que cliques e rolagem
-// dentro dele mexam no mapa.
+// Põe um elemento como controle do Leaflet sem que cliques e rolagem nele mexam no mapa.
 function adicionarControle(mapa, elemento, position) {
   const controle = L.control({ position });
   controle.onAdd = () => {
@@ -605,8 +537,7 @@ function adicionarControle(mapa, elemento, position) {
   controle.addTo(mapa);
 }
 
-// Se a área do mapa muda de tamanho (girar o celular, trocar Mapa/Lista, janela),
-// o Leaflet precisa recalcular. Reenquadra só enquanto a pessoa não mexeu no mapa.
+// Recalcula o mapa quando a área muda de tamanho, reenquadrando só se a pessoa não mexeu nele.
 function reajustarAoRedimensionar(mapa, enquadrar) {
   let pessoaInteragiu = false;
   const container = mapa.getContainer();
