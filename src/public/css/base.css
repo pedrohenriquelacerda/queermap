@@ -743,12 +743,16 @@ textarea {
   vertical-align: top;
 }
 
-.tabela th {
+.tabela thead th {
   border-bottom: 0;
   background: var(--cor-logo-forte);
   color: #fff;
   font-weight: 700;
   white-space: nowrap;
+}
+
+.tabela tbody th {
+  font-weight: 700;
 }
 
 .tabela .etiqueta {

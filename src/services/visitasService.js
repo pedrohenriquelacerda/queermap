@@ -9,17 +9,19 @@ export function registrar({ ano, mes }) {
   });
 }
 
-// Os 12 meses do ano (zero nos meses sem registro) e o total do ano.
-export async function porMes(ano) {
+// Cada mês de "de" até "ate" (inclusive), com zero nos meses sem registro.
+export async function entreMeses(de, ate) {
   const linhas = await prisma.visitaMensal.findMany({
-    where: { ano },
-    select: { mes: true, total: true },
+    where: { ano: { gte: de.ano, lte: ate.ano } },
+    select: { ano: true, mes: true, total: true },
   });
-  const meses = Array.from({ length: 12 }, (_, i) => ({
-    mes: i + 1,
-    total: linhas.find((l) => l.mes === i + 1)?.total ?? 0,
-  }));
-  return { meses, total: meses.reduce((soma, m) => soma + m.total, 0) };
+  const meses = [];
+  for (let { ano, mes } = de; ano < ate.ano || (ano === ate.ano && mes <= ate.mes);) {
+    const total = linhas.find((l) => l.ano === ano && l.mes === mes)?.total ?? 0;
+    meses.push({ ano, mes, total });
+    [ano, mes] = mes === 12 ? [ano + 1, 1] : [ano, mes + 1];
+  }
+  return meses;
 }
 
 // Anos com registro, do mais novo ao mais antigo; o ano atual sempre aparece.

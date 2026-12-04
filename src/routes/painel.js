@@ -12,7 +12,6 @@ import * as classificacao from '../controllers/painel/classificacaoController.js
 import * as canaisDenuncia from '../controllers/painel/canaisDenunciaController.js';
 import * as paginas from '../controllers/painel/paginasController.js';
 import * as auditoria from '../controllers/painel/auditoriaController.js';
-import * as metricas from '../controllers/painel/metricasController.js';
 import * as envios from '../controllers/painel/enviosController.js';
 
 const QUINZE_MINUTOS = 15 * 60 * 1000;
@@ -107,7 +106,6 @@ rotasPessoas.post('/:id/2fa', pessoas.redefinirDoisFatores);
 rotasPessoas.post('/:id/excluir', pessoas.excluir);
 router.use('/pessoas', rotasPessoas);
 
-router.get('/metricas', metricas.metricas);
 router.get('/auditoria', exigirPapelAdmin, auditoria.listar);
 
 const rotasLocais = Router();

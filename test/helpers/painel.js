@@ -56,6 +56,9 @@ export async function prepararAdmins(extras = []) {
     return nova;
   });
   mockPrisma(prisma.logAuditoria, 'create', async ({ data }) => auditoria.push(data));
+  // Métricas do início de quem administra: sem visitas nem envios, a não ser que o teste mude.
+  mockPrisma(prisma.visitaMensal, 'findMany', async () => []);
+  mockPrisma(prisma.envio, 'groupBy', async () => []);
   return { admins, auditoria };
 }
 

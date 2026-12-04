@@ -9,6 +9,10 @@ Como o código do painel (`/painel`) está organizado. As rotas ficam em `routes
 
 A rota que é só de administração recebe `exigirPapelAdmin`. O menu (`partials/topo-painel.ejs`) esconde o que a pessoa não pode usar, mas quem garante o acesso é a rota.
 
+## Início
+
+Mostra os números do dia a dia a todo mundo. Para administração, vira um dashboard (`inicioController.js`): visitantes por mês (contados em `middlewares/visitas.js`, sem identificar ninguém) e envios por tipo e situação, com filtros na URL.
+
 ## Padrão de uma ação
 
 1. O controller valida a entrada com zod (`utils/validacao.js`).

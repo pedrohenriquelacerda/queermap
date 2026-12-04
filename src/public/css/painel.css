@@ -1232,9 +1232,131 @@ fieldset.cartao legend + * {
   list-style: none;
 }
 
-/* Barras de proporção das métricas */
-.tabela progress {
+/* Dashboard do início (só administração) */
+.painel-metricas {
+  margin-top: var(--esp-6);
+}
+
+.dashboard {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--esp-4);
+  margin-bottom: var(--esp-4);
+}
+
+.painel-conteudo .dashboard > .dashboard__bloco {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  margin: 0;
+}
+
+.dashboard__bloco h3,
+.dashboard__bloco p {
+  margin: 0;
+}
+
+.dashboard__resumo {
+  color: var(--cor-suave);
+}
+
+.dashboard__resumo strong {
+  color: var(--cor-primaria);
+  font-size: var(--titulo-2);
+}
+
+.grafico-colunas {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  align-items: end;
+  gap: var(--esp-1);
+  height: 12rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.grafico-colunas__item {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--esp-1);
+  height: 100%;
+}
+
+.grafico-colunas__barra {
   width: 100%;
-  min-width: 6rem;
-  accent-color: var(--cor-primaria);
+  height: var(--proporcao);
+  min-height: 2px;
+  background: var(--cor-primaria);
+}
+
+.grafico-colunas__valor,
+.grafico-colunas__rotulo {
+  color: var(--cor-suave);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.grafico-barras {
+  display: grid;
+  gap: var(--esp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.grafico-barras__item {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr) 2.5rem;
+  align-items: center;
+  gap: var(--esp-3);
+}
+
+.grafico-barras__rotulo {
+  color: var(--cor-texto);
+  font-size: var(--texto-pequeno);
+  font-weight: 700;
+}
+
+.grafico-barras__trilho {
+  height: 1rem;
+  background: var(--cor-fundo);
+}
+
+.grafico-barras__barra {
+  display: block;
+  width: var(--proporcao);
+  height: 100%;
+  background: var(--cor-logo-forte);
+}
+
+.grafico-barras__valor {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.grafico-barras__detalhe {
+  grid-column: 1 / -1;
+  margin-top: calc(-1 * var(--esp-2));
+  color: var(--cor-suave);
+  font-size: var(--texto-pequeno);
+}
+
+.filtros-linha__ajuda {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+@media (max-width: 30rem) {
+  .grafico-barras__item {
+    grid-template-columns: minmax(0, 1fr) 2.5rem;
+  }
+
+  .grafico-barras__trilho {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
 }
