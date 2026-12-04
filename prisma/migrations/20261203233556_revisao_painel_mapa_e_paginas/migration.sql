@@ -80,11 +80,7 @@ INSERT INTO "pagina" ("slug", "conteudo", "atualizado_em") VALUES
 
 Todos os locais são cadastrados e revisados pela equipe da ONG Somos. Nenhum local aparece no mapa sem essa validação. Cada local mostra características informadas pela ONG, como **respeita o nome social** ou **oferece PrEP**.
 
-Não há notas nem comentários públicos. Para sugerir um novo local ou contar como foi um atendimento, use [Enviar sugestão ou relato](/enviar). O que você enviar chega apenas à equipe da ONG Somos.
-
-## Quem faz o projeto
-
-O projeto é desenvolvido pela ONG Somos em parceria com estudantes da disciplina de Engenharia de Software II da Universidade Federal de Ciências da Saúde de Porto Alegre (UFCSPA): Gustavo, Pedro, Samantha e Vitória.$$, CURRENT_TIMESTAMP),
+Não há notas nem comentários públicos. Para sugerir um novo local ou contar como foi um atendimento, use [Enviar sugestão ou relato](/enviar). O que você enviar chega apenas à equipe da ONG Somos.$$, CURRENT_TIMESTAMP),
 ('privacidade', $$Como o Mapa SerQueer trata os seus dados, de acordo com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).
 
 ## Para ver o mapa

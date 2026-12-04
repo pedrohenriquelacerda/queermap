@@ -1,10 +1,18 @@
 <%- include('../partials/head') %>
 <main id="conteudo" class="conteudo texto">
-  <%- include('../partials/rascunho') %>
-
   <h1><%= titulo %></h1>
   <%# Texto editado no painel; o textoParaHtml escapa tudo e só gera títulos, listas, negrito e links seguros. %>
   <%- html %>
+
+  <%# Autoria fixa no código, fora do texto editável no painel. %>
+  <h2>Equipe do projeto</h2>
+  <p>
+    Uma iniciativa da ONG Somos em parceria com a Universidade Federal de Ciências da Saúde de Porto
+    Alegre (UFCSPA), na disciplina de Engenharia de Software II.
+  </p>
+  <p>
+    Desenvolvimento: Gustavo Dullius, Pedro Henrique Rosa, Samantha Dias e Vitória Assumpção.
+  </p>
 
   <p><a class="botao" href="/">Ver o mapa</a></p>
 </main>

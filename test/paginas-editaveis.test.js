@@ -68,6 +68,16 @@ test('o site mostra o texto salvo no banco', async () => {
   assert.match(res.text, /Texto da ONG com &lt;b&gt;tag&lt;\/b&gt;\./);
 });
 
+test('a autoria do projeto no Sobre fica fixa, fora do texto editável', async () => {
+  linhas.sobre.conteudo = 'Texto trocado pela equipe.';
+  const res = await request(app).get('/sobre');
+  assert.match(res.text, /<h2>Equipe do projeto<\/h2>/);
+  assert.match(
+    res.text,
+    /Gustavo Dullius,\s+Pedro Henrique Rosa, Samantha Dias e Vitória Assumpção/,
+  );
+});
+
 test('editor não edita as páginas do site', async () => {
   const editor = await logar(app, 'editor@teste.test');
   assert.equal((await editor.get('/painel/paginas/sobre')).status, 403);
