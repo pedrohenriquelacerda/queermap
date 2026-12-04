@@ -5,10 +5,19 @@ export const STATUS = ['NOVO', 'EM_ANALISE', 'RESOLVIDO', 'ARQUIVADO'];
 
 export const TIPOS = ['SUGESTAO_LOCAL', 'ELOGIO', 'RECLAMACAO', 'DISCRIMINACAO'];
 
-// Paginação e filtros no banco; nenhum relato ou contato vai para a lista.
-export function listar({ tipo, status, pagina = 1 } = {}) {
+function filtro({ tipo, status, naoLidos, sinalizados } = {}) {
+  return {
+    ...(tipo ? { tipo } : {}),
+    ...(status ? { status } : {}),
+    ...(naoLidos ? { lidoEm: null } : {}),
+    ...(sinalizados ? { sinalizado: true } : {}),
+  };
+}
+
+export function listar({ ordem = 'recentes', pagina = 1, ...filtros } = {}) {
+  const direcao = ordem === 'antigos' ? 'asc' : 'desc';
   return prisma.envio.findMany({
-    where: { ...(tipo ? { tipo } : {}), ...(status ? { status } : {}) },
+    where: filtro(filtros),
     select: {
       id: true,
       tipo: true,
@@ -18,13 +27,49 @@ export function listar({ tipo, status, pagina = 1 } = {}) {
       nomeLocalSugerido: true,
       nomeLocalRelato: true,
       local: { select: { nome: true } },
+      categoriaSugerida: { select: { nome: true } },
+      categoriaSugeridaOutra: true,
       sinalizado: true,
       motivoFiltro: true,
     },
-    orderBy: [{ criadoEm: 'desc' }, { id: 'desc' }],
+    orderBy: [{ criadoEm: direcao }, { id: direcao }],
     skip: (pagina - 1) * 50,
     take: 51,
   });
+}
+
+export async function contarPorSituacao({ tipo, naoLidos, sinalizados } = {}) {
+  const grupos = await prisma.envio.groupBy({
+    by: ['status'],
+    where: filtro({ tipo, naoLidos, sinalizados }),
+    _count: { _all: true },
+  });
+  const contagens = Object.fromEntries(STATUS.map((s) => [s, 0]));
+  for (const g of grupos) contagens[g.status] = g._count._all;
+  return contagens;
+}
+
+export async function vizinhos(envio, filtros) {
+  const { id, criadoEm } = envio;
+  const [anterior, proximo] = await Promise.all([
+    prisma.envio.findFirst({
+      where: {
+        ...filtro(filtros),
+        OR: [{ criadoEm: { gt: criadoEm } }, { criadoEm, id: { gt: id } }],
+      },
+      select: { id: true },
+      orderBy: [{ criadoEm: 'asc' }, { id: 'asc' }],
+    }),
+    prisma.envio.findFirst({
+      where: {
+        ...filtro(filtros),
+        OR: [{ criadoEm: { lt: criadoEm } }, { criadoEm, id: { lt: id } }],
+      },
+      select: { id: true },
+      orderBy: [{ criadoEm: 'desc' }, { id: 'desc' }],
+    }),
+  ]);
+  return { anterior: anterior?.id ?? null, proximo: proximo?.id ?? null };
 }
 
 export function buscar(id) {
@@ -34,7 +79,6 @@ export function buscar(id) {
   });
 }
 
-// A versão depende só das notas: leitura e situação não invalidam o formulário.
 export function versaoNotas(envio) {
   return hmac(JSON.stringify(['notas-envio', envio.id, envio.notasInternas ?? null]));
 }
@@ -43,8 +87,7 @@ export function versaoSituacao(envio) {
   return hmac(JSON.stringify(['situacao-envio', envio.id, envio.status]));
 }
 
-// Alteração e auditoria são indivisíveis. A versão detecta formulários antigos;
-// Serializable protege a comparação e gravação contra transações concorrentes.
+// Altera e audita na mesma transação Serializable, recusando formulários com versão antiga.
 export async function alterar(id, adminId, acao, valor, versaoEsperada) {
   try {
     return await prisma.$transaction(
@@ -71,6 +114,10 @@ export async function alterar(id, adminId, acao, valor, versaoEsperada) {
             resolvidoEm: valor === 'RESOLVIDO' ? new Date() : null,
           };
           detalhes = { anterior: atual.status, novo: valor };
+        } else if (acao === 'sinalizar') {
+          if (atual.sinalizado === valor) return atual;
+          data = { sinalizado: valor };
+          detalhes = { sinalizado: valor };
         } else {
           if (!mesmoHash(versaoEsperada, versaoNotas(atual))) {
             const conflito = new Error(
@@ -81,7 +128,6 @@ export async function alterar(id, adminId, acao, valor, versaoEsperada) {
           }
           if (atual.notasInternas === valor) return atual;
           data = { notasInternas: valor };
-          // Não duplica conteúdo sensível na auditoria.
           detalhes = { alterados: ['notasInternas'] };
         }
         const envio = await tx.envio.update({ where: { id }, data });

@@ -39,6 +39,8 @@ beforeEach(async () => {
     consultas.push(args);
     return [{ ...envio, mensagem: undefined, emailContato: undefined }];
   });
+  mockPrisma(prisma.envio, 'groupBy', async () => [{ status: envio.status, _count: { _all: 1 } }]);
+  mockPrisma(prisma.envio, 'findFirst', async () => null);
   mockPrisma(prisma, '$transaction', async (executar, opcoes) => {
     assert.equal(opcoes.isolationLevel, 'Serializable');
     if (conflito) throw Object.assign(new Error('conflito'), { code: 'P2034' });
@@ -95,7 +97,7 @@ for (const papel of ['admin', 'editor']) {
     );
     const detalhe = await agente.get('/painel/envios/1').set('Accept', 'application/json');
     assert.equal(detalhe.body.envio.mensagem, 'Relato privado');
-    assert.equal(envio.lidoEm, null); // GET não altera dados.
+    assert.equal(envio.lidoEm, null);
     await enviar(agente, '/painel/envios/1/ler', {});
     const leitura = envio.lidoEm;
     assert.ok(leitura instanceof Date);
@@ -325,7 +327,112 @@ test('filtros inválidos são recusados e paginação mantém filtros', async ()
   );
   const res = await agente.get('/painel/envios?tipo=RECLAMACAO&status=NOVO');
   assert.match(res.text, /pagina=2&amp;tipo=RECLAMACAO&amp;status=NOVO/);
-  assert.doesNotMatch(res.text, /href="\/painel\/envios\/51"/);
+  assert.doesNotMatch(res.text, /href="\/painel\/envios\/51[?"]/);
+});
+
+test('abas mostram quantos envios há em cada situação, respeitando o tipo', async () => {
+  const contagem = mockPrisma(prisma.envio, 'groupBy', async () => [
+    { status: 'NOVO', _count: { _all: 3 } },
+    { status: 'RESOLVIDO', _count: { _all: 2 } },
+  ]);
+  const agente = await logar(app, 'editor@teste.test');
+  const res = await agente.get('/painel/envios?tipo=ELOGIO');
+  assert.deepEqual(contagem.mock.calls[0].arguments[0].where, { tipo: 'ELOGIO' });
+  assert.match(res.text, /Todos <span class="abas__n[^"]*">5</);
+  assert.match(res.text, /Novos <span class="abas__n abas__n--alerta">3</);
+  assert.match(res.text, /Em análise <span class="abas__n[^"]*">0</);
+  assert.match(res.text, /href="\/painel\/envios\?tipo=ELOGIO&amp;status=NOVO"/);
+  assert.match(res.text, /href="\/painel\/envios\/1\?tipo=ELOGIO"/);
+});
+
+test('filtra não lidos e sinalizados e ordena do mais antigo', async () => {
+  const agente = await logar(app, 'editor@teste.test');
+  const res = await agente.get('/painel/envios?ordem=antigos&naoLidos=1&sinalizados=1');
+  assert.equal(res.status, 200);
+  assert.deepEqual(consultas.at(-1).where, { lidoEm: null, sinalizado: true });
+  assert.deepEqual(consultas.at(-1).orderBy, [{ criadoEm: 'asc' }, { id: 'asc' }]);
+  assert.match(
+    res.text,
+    /href="\/painel\/envios\/1\?ordem=antigos&amp;naoLidos=1&amp;sinalizados=1"/,
+  );
+  for (const query of ['ordem=aleatoria', 'naoLidos=sim']) {
+    assert.equal((await agente.get(`/painel/envios?${query}`)).status, 400);
+  }
+});
+
+test('equipe sinaliza e tira a sinalização de um envio, com registro no histórico', async () => {
+  const agente = await logar(app, 'editor@teste.test');
+  const detalhe = await agente.get('/painel/envios/1');
+  assert.match(detalhe.text, /Sinalizar para revisão/);
+
+  const res = await enviarFormulario(agente, '/painel/envios/1/sinalizar?status=NOVO', {
+    sinalizado: 'true',
+  });
+  assert.equal(res.status, 302);
+  assert.equal(res.headers.location, '/painel/envios/1?status=NOVO');
+  assert.equal(envio.sinalizado, true);
+  assert.ok(!envio.motivoFiltro);
+  assert.match((await agente.get('/painel/envios/1')).text, /Remover sinalização/);
+
+  await enviarFormulario(agente, '/painel/envios/1/sinalizar', { sinalizado: 'false' });
+  assert.equal(envio.sinalizado, false);
+  assert.equal(auditoria.filter((a) => a.acao === 'envio.sinalizar').length, 2);
+  assert.equal(
+    (await enviar(agente, '/painel/envios/1/sinalizar', { sinalizado: 'sim' })).status,
+    400,
+  );
+});
+
+test('lista vazia explica o motivo conforme os filtros', async () => {
+  mockPrisma(prisma.envio, 'findMany', async () => []);
+  const agente = await logar(app, 'editor@teste.test');
+  assert.match((await agente.get('/painel/envios?status=NOVO')).text, /Nenhum envio novo/);
+  const filtrado = (await agente.get('/painel/envios?tipo=ELOGIO&status=RESOLVIDO')).text;
+  assert.match(filtrado, /Nenhum envio do tipo “Elogio” com a situação “Resolvido”/);
+  assert.match(filtrado, /Limpar filtros/);
+  assert.match((await agente.get('/painel/envios')).text, /Nenhum envio recebido ainda/);
+});
+
+test('detalhe oferece só as ações possíveis para a situação atual', async () => {
+  const agente = await logar(app, 'editor@teste.test');
+  const esperado = {
+    NOVO: ['Começar análise', 'Arquivar'],
+    EM_ANALISE: ['Marcar como resolvido', 'Arquivar'],
+    RESOLVIDO: ['Reabrir'],
+    ARQUIVADO: ['Reabrir'],
+  };
+  for (const [status, acoes] of Object.entries(esperado)) {
+    envio.status = status;
+    const html = (await agente.get('/painel/envios/1')).text;
+    const botoes = [...html.matchAll(/name="status" value="[A-Z_]+">([^<]+)<\/button>/g)].map(
+      (m) => m[1],
+    );
+    assert.deepEqual(botoes, acoes, status);
+  }
+});
+
+test('detalhe navega entre envios e volta à lista mantendo os filtros', async () => {
+  const vizinhos = mockPrisma(prisma.envio, 'findFirst', async ({ orderBy }) =>
+    orderBy[0].criadoEm === 'asc' ? { id: 3 } : { id: 7 },
+  );
+  const agente = await logar(app, 'editor@teste.test');
+  const res = await agente.get('/painel/envios/1?status=NOVO&pagina=2');
+  for (const chamada of vizinhos.mock.calls) {
+    assert.equal(chamada.arguments[0].where.status, 'NOVO');
+  }
+  assert.match(res.text, /href="\/painel\/envios\?status=NOVO&amp;pagina=2"/);
+  assert.match(res.text, /href="\/painel\/envios\/3\?status=NOVO" rel="prev"/);
+  assert.match(res.text, /href="\/painel\/envios\/7\?status=NOVO" rel="next"/);
+  assert.match(res.text, /action="\/painel\/envios\/1\/situacao\?status=NOVO&amp;pagina=2"/);
+  // Depois de salvar, volta ao mesmo envio sem perder os filtros; filtros inválidos são ignorados.
+  const salvo = await enviarFormulario(agente, '/painel/envios/1/situacao?status=NOVO', {
+    status: 'EM_ANALISE',
+    versaoSituacao: versaoSituacao(envio),
+  });
+  assert.equal(salvo.headers.location, '/painel/envios/1?status=NOVO');
+  const invalido = await agente.get('/painel/envios/1?status=XYZ');
+  assert.equal(invalido.status, 200);
+  assert.match(invalido.text, /href="\/painel\/envios"/);
 });
 
 test('início mostra contador de novos e link para a caixa de entrada filtrada', async () => {
