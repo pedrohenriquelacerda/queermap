@@ -1,7 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CORES } from '../src/controllers/painel/classificacaoController.js';
+import {
+  CORES,
+  CORES_ONG,
+  CORES_ANTIGAS,
+  BANDEIRAS_ORGULHO,
+} from '../src/controllers/painel/classificacaoController.js';
 
 const css = readFileSync(new URL('../src/public/css/mapa.css', import.meta.url), 'utf8');
 
@@ -11,22 +16,33 @@ test('toda cor ou bandeira oferecida no painel tem estilo no CSS do mapa', () =>
   }
 });
 
-test('as opções de cor não se repetem e vêm em dois grupos', () => {
+test('as chaves de cor não se repetem e cada lista tem um grupo só', () => {
   const valores = CORES.map((c) => c.valor);
   assert.equal(new Set(valores).size, valores.length);
-
-  const grupos = new Set(CORES.map((c) => c.grupo));
-  assert.deepEqual([...grupos].sort(), ['Bandeiras do orgulho', 'Cores lisas']);
-  assert.ok(CORES.filter((c) => c.grupo === 'Cores lisas').length >= 25);
-  assert.ok(CORES.filter((c) => c.grupo === 'Bandeiras do orgulho').length >= 15);
+  for (const [lista, grupo] of [
+    [CORES_ONG, 'Cores da ONG Somos'],
+    [BANDEIRAS_ORGULHO, 'Bandeiras do orgulho'],
+    [CORES_ANTIGAS, 'Cores lisas'],
+  ]) {
+    assert.ok(
+      lista.every((c) => c.grupo === grupo),
+      grupo,
+    );
+  }
+  assert.equal(CORES_ONG.length, 13);
+  assert.ok(BANDEIRAS_ORGULHO.length >= 15);
 });
 
-test('as três cores da ONG Somos estão entre as cores lisas', () => {
-  const lisas = CORES.filter((c) => c.grupo === 'Cores lisas').map((c) => c.valor);
-  for (const valor of ['cor-roxo', 'cor-rosa', 'cor-turquesa']) assert.ok(lisas.includes(valor));
-  assert.match(css, /--cat-cor-roxo: #7d4c98/);
-  assert.match(css, /--cat-cor-rosa: #e63087/);
-  assert.match(css, /--cat-cor-turquesa: #5ac0d0/);
+test('a cor ou a bandeira aparece inteira', () => {
+  assert.doesNotMatch(css, /\.marcador__pino::after/);
+});
+
+test('as cores da ONG usam os tokens da paleta do manual', () => {
+  const base = readFileSync(new URL('../src/public/css/base.css', import.meta.url), 'utf8');
+  for (const { valor } of CORES_ONG) {
+    const token = valor.replace('somos-', '--somos-');
+    assert.match(base, new RegExp(`${token}: #[0-9a-f]{6};`), `falta ${token}`);
+  }
 });
 
 const slug = (texto) =>
@@ -38,9 +54,9 @@ const slug = (texto) =>
     .replace(/\s+/g, '-');
 
 test('a chave de cada opção é o nome que aparece no painel', () => {
+  const prefixos = { 'Cores lisas': 'cor-', 'Cores da ONG Somos': 'somos-' };
   for (const { valor, texto, grupo } of CORES) {
-    const esperado = grupo === 'Cores lisas' ? `cor-${slug(texto)}` : slug(texto);
-    // Única exceção: a bandeira "Orgulho progresso" se chama "progresso" na chave.
+    const esperado = `${prefixos[grupo] ?? ''}${slug(texto)}`;
     const chave = valor === 'progresso' ? 'orgulho-progresso' : valor;
     assert.equal(chave, esperado, `"${texto}" está com a chave "${valor}"`);
   }
