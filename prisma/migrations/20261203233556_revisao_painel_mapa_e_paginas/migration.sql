@@ -89,7 +89,9 @@ O projeto é desenvolvido pela ONG Somos em parceria com estudantes da disciplin
 
 ## Para ver o mapa
 
-Não é preciso criar conta nem informar dados pessoais. Não usamos cookies de rastreamento nem ferramentas de publicidade ou estatísticas de acesso.
+Não é preciso criar conta nem informar dados pessoais. Não usamos ferramentas de publicidade, de rastreamento nem de estatísticas de terceiros.
+
+Para a ONG saber quantas pessoas usam a plataforma, contamos **quantos visitantes chegam por mês**. Na primeira visita do mês, o navegador recebe um cookie que guarda só o mês (por exemplo, "2026-11"), sem número de identificação, e o servidor soma 1 em um contador do mês. Não guardamos o endereço IP, o que você acessou nem qualquer dado que permita saber quem é você. O cookie expira no fim do mês.
 
 O mapa usa imagens do [OpenFreeMap](https://openfreemap.org/), feitas com dados do [OpenStreetMap](https://www.openstreetmap.org/). Se o seu navegador não for compatível com elas, usamos as imagens do OpenStreetMap. O seu navegador se conecta direto a esses serviços, que recebem o endereço IP do seu dispositivo, a região do mapa que você está vendo e o endereço do nosso site. Nós não temos acesso a esses registros.
 
@@ -125,4 +127,4 @@ A ONG Somos é a controladora dos dados. Você pode pedir acesso, correção ou 
 
 ## Cookies
 
-Quem só visita o mapa não recebe nenhum cookie. O site usa um único cookie de sessão, e só em dois casos: durante um envio e no login da equipe da ONG no painel. O cookie guarda apenas um identificador. Durante o envio, o texto fica guardado no servidor, ligado a essa sessão, por até 30 minutos sem uso, só para você conseguir confirmar o código (o e-mail só entra se você pediu contato).$$, CURRENT_TIMESTAMP);
+Quem visita o site recebe um cookie de contagem de visitantes, que guarda só o mês e expira no fim dele, sem identificar você (veja acima). Além dele, o site usa um cookie de sessão, e só em dois casos: durante um envio e no login da equipe da ONG no painel. Esse cookie guarda apenas um identificador. Durante o envio, o texto fica guardado no servidor, ligado a essa sessão, por até 30 minutos sem uso, só para você conseguir confirmar o código (o e-mail só entra se você pediu contato).$$, CURRENT_TIMESTAMP);
